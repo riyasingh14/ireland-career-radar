@@ -12,6 +12,8 @@ import {
   Github,
   Pause,
   Play,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { api, Bootstrap } from "./lib/api";
 import type { DescriptionTransfer } from "./lib/descriptionJourney";
@@ -305,6 +307,21 @@ function Methodology({ bootstrap }: { bootstrap: Bootstrap | null }) {
 }
 export default function App() {
   const motion = useStudioMotion();
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem("career-radar-theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    try {
+      localStorage.setItem("career-radar-theme", darkMode ? "dark" : "light");
+    } catch {
+      // The toggle still works in this session if storage is unavailable.
+    }
+  }, [darkMode]);
   const [descriptionTransfer, setDescriptionTransfer] = useState<DescriptionTransfer | null>(null);
   const consumeTransfer = useCallback((id: string) => setDescriptionTransfer(current => current?.id === id ? null : current), []);
   const assessDescription = (input: DescriptionTransfer) => {
@@ -403,10 +420,22 @@ export default function App() {
             Methods
           </a>
         </nav>
-        <button className="motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-pressed={motion.enabled}>
-          {motion.enabled ? <Pause size={12} /> : <Play size={12} />}
-          {motion.reduced ? "Reduced motion" : motion.enabled ? "Pause motion" : "Enable motion"}
-        </button>
+        <div className="header-controls">
+          <button className="motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-pressed={motion.enabled}>
+            {motion.enabled ? <Pause size={12} /> : <Play size={12} />}
+            {motion.reduced ? "Reduced motion" : motion.enabled ? "Pause motion" : "Enable motion"}
+          </button>
+          <button
+            type="button"
+            className="theme-control"
+            aria-label="Dark mode"
+            aria-pressed={darkMode}
+            title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+            onClick={() => setDarkMode((enabled) => !enabled)}
+          >
+            {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+          </button>
+        </div>
       </header>
       <main id="main" tabIndex={-1} data-page={route}>
         {route === "home" && <DataCoverage bootstrap={bootstrap} />}

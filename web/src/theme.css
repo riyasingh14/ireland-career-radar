@@ -1,0 +1,165 @@
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.theme-control {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #b7bcb0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+}
+
+.theme-control:hover,
+.theme-control[aria-pressed="true"] {
+  border-color: var(--electric);
+  color: var(--electric);
+}
+
+@media (max-width: 960px) {
+  .header-controls { margin-left: auto; order: 1; }
+  .header-controls .motion-control { margin-left: 0; order: 0; }
+}
+
+@media (max-width: 400px) {
+  .site-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .site-header .menu-toggle { grid-column: 2; grid-row: 1; }
+  .header-controls { grid-column: 1 / -1; grid-row: 2; margin-left: 0; }
+  .site-header nav { top: 100%; }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f0edf5;
+  --muted: #c1bbc9;
+  --line: #51495c;
+  --paper: #191620;
+  --panel: #221e2c;
+  --electric: #c1afff;
+  --teal: var(--electric);
+  --clay: var(--electric);
+  --raised: #30293e;
+  --control-border: #80748e;
+  --on-accent: #21182f;
+}
+
+[data-theme="dark"] body {
+  background: radial-gradient(ellipse at 92% 8%, #382b4d, transparent 42%), var(--paper);
+}
+
+[data-theme="dark"] ::selection {
+  color: var(--on-accent);
+}
+
+[data-theme="dark"] :is(.brand-mark, .tool-symbol) {
+  color: var(--on-accent);
+}
+
+[data-theme="dark"] :is(.site-header nav a, .demo-banner, .lede, .hero-note, .field, .metric > span, .metric > small, .passport-result-count, .passport-fact dd, .passport-why p) {
+  color: var(--muted);
+}
+
+[data-theme="dark"] :is(.site-header nav a:hover, .site-header nav a[aria-current="page"], .passport-why summary, .tool-loader-mark, .tool-loader-kicker) {
+  color: var(--electric);
+}
+
+[data-theme="dark"] :is(.motion-control, .theme-control, .button-secondary, input, select, textarea) {
+  border-color: var(--control-border);
+}
+
+[data-theme="dark"] :is(.theme-control:hover, .theme-control[aria-pressed="true"], input:focus, select:focus, textarea:focus) {
+  border-color: var(--electric);
+}
+
+[data-theme="dark"] :is(.button, .button-secondary:hover, .skip-link, .tabs button[aria-pressed="true"], .tab-bar button[aria-pressed="true"]) {
+  background: var(--electric);
+  border-color: var(--electric);
+  color: var(--on-accent);
+}
+
+[data-theme="dark"] .button:hover { background: #ddd1ff; }
+
+[data-theme="dark"] :is(
+  .coverage-passport, .intro-strip, .builder-invitation, .description-source, .badge,
+  .notice, .evidence-breakdown, .project-brief, .export-panel, .phrase-evidence,
+  .requirement-card, code, blockquote, .journey-next-step, .journey-received,
+  th, tbody tr:hover
+) {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-theme="dark"] :is(
+  .passport-content, .coverage-passport > summary .passport-toggle,
+  .coverage-passport > summary .passport-badge, .coverage-passport > summary .passport-symbol,
+  .passport-fact, .passport-filters button, .data-pill, th, td
+) {
+  border-color: var(--line);
+}
+
+[data-theme="dark"] :is(
+  .coverage-passport > summary .passport-badge, .coverage-passport > summary .passport-purpose,
+  .passport-fact dt, .journey-next-step p:not(.eyebrow), .journey-received p, tbody td, tbody th
+) {
+  color: var(--ink);
+}
+
+[data-theme="dark"] :is(.passport-fact, .passport-filters button, input:not([type="range"]), select, textarea) {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .dark-panel select {
+  background: #35473c;
+  color: #fff;
+}
+
+[data-theme="dark"] .passport-filters button[aria-pressed="true"] {
+  background: var(--electric);
+  color: var(--on-accent);
+}
+
+[data-theme="dark"] .error {
+  background: #402629;
+  border-color: #87555b;
+  color: #ffd7d5;
+}
+
+[data-theme="dark"] .status-missing { color: #ffc5aa !important; }
+
+/* Keep the existing diagram colours and labels on a light canvas. */
+[data-theme="dark"] :is(.analytical-sculpture, .mobility-network, .flow-chart, .chart-box) {
+  background: #f7f7ee;
+  color: #202322;
+  color-scheme: light;
+}
+
+[data-theme="dark"] .analytical-sculpture {
+  --sculpture-paper: #f7f7ee;
+}
+
+[data-theme="dark"] .constellation-chart {
+  background: radial-gradient(ellipse, #edf0e2, #fdfdf8 70%);
+}
+
+[data-theme="dark"] .skill-heatmap {
+  --ink: #202322;
+  --muted: #555d58;
+  --raised: #edf0e4;
+  --line: #d8d9d0;
+  background: #fdfdf8;
+  color: var(--ink);
+}
