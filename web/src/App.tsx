@@ -202,10 +202,6 @@ function Home({ bootstrap, motionEnabled }: { bootstrap: Bootstrap | null; motio
             <span>Readiness inputs</span>
             <strong>Self-reported, transient</strong>
           </div>
-          <div>
-            <span>Hiring predictions</span>
-            <strong>None</strong>
-          </div>
         </div>
       </section>
     </>
