@@ -29,6 +29,17 @@ test("fictional role comparison reconciles denominator changes and exposes exact
   await page.goto("/#/constellation");
   const table = page.getByRole("table", {name: "Accessible role skill heatmap and exact comparison table"});
   await expect(table).toBeVisible();
+  await expect(table.getByRole("rowheader", {name: /Git \/ version control/})).toHaveCount(0);
+  expect(await table.getByRole("rowheader").count()).toBeLessThanOrEqual(8);
+  const topic = page.getByLabel("Skill topic", {exact: true});
+  await topic.selectOption("Product");
+  await expect(table.getByRole("columnheader", {name: /Product Analyst/})).toBeVisible();
+  await expect(table.getByRole("rowheader", {name: /Power BI/})).toHaveCount(0);
+  await expect(table.getByRole("rowheader", {name: /SQL/})).toBeVisible();
+  await topic.selectOption("Engineering");
+  await expect(page.getByText("No Engineering roles are available in this comparison sample.")).toBeVisible();
+  await expect(table).toHaveCount(0);
+  await topic.selectOption("Data & Analytics");
   await page.getByLabel("Search comparison skills", {exact: true}).fill("sql");
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(table.getByRole("columnheader", {name: /Data Analyst/})).toContainText("N = 30");

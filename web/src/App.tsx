@@ -280,6 +280,7 @@ function Methodology({ bootstrap }: { bootstrap: Bootstrap | null }) {
             classifications can be corrected before assessment.
           </p>
         </article>
+        <MarketSnapshot />
         <article className="panel">
           <h2>From research to public data</h2>
           <p>
@@ -452,10 +453,7 @@ export default function App() {
           </div>
         )}
         {route === "home" ? (
-          <>
-            <MarketSnapshot />
-            <Home bootstrap={bootstrap} motionEnabled={motion.enabled} />
-          </>
+          <Home bootstrap={bootstrap} motionEnabled={motion.enabled} />
         ) : route === "builder" ? (
           <Builder />
         ) : route === "methodology" ? (
