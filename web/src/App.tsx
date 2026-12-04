@@ -18,6 +18,7 @@ import {
 import { api, Bootstrap } from "./lib/api";
 import type { DescriptionTransfer } from "./lib/descriptionJourney";
 import DataCoverage from "./components/DataCoverage";
+import MarketSnapshot from "./components/MarketSnapshot";
 import { useStudioMotion } from "./components/StudioMotion";
 import AnalyticalSculpture from "./components/AnalyticalSculpture";
 import BuilderNote from "./components/BuilderNote";
@@ -451,7 +452,10 @@ export default function App() {
           </div>
         )}
         {route === "home" ? (
-          <Home bootstrap={bootstrap} motionEnabled={motion.enabled} />
+          <>
+            <MarketSnapshot />
+            <Home bootstrap={bootstrap} motionEnabled={motion.enabled} />
+          </>
         ) : route === "builder" ? (
           <Builder />
         ) : route === "methodology" ? (

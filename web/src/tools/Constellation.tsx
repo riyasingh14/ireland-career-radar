@@ -92,7 +92,7 @@ export default function Constellation({
     setFocus(focus === id ? "" : id);
     setPairKey("");
   };
-  const supportJobs = selected
+  const supportJobs = reviewed && selected
     ? (result?.postings || []).filter((job: any) => {
         const ids = new Set(
           (result?.evidence || [])
@@ -491,46 +491,48 @@ export default function Constellation({
               Download pair metrics
             </button>
           </details>
-          <article className="panel">
-            <p className="eyebrow">SOURCE DRILL-DOWN</p>
-            <h2>
-              Inspect the supporting examples <ArrowRight size={20} />
-            </h2>
-            <p>
-              {supportJobs.length} {postingLabel} support the selected pair.
-              {reviewed ? "Open a record for its source text and original URL." : "These examples have no external job URLs."}
-            </p>
-            {supportJobs.slice(0, showAllEvidence ? supportJobs.length : 8).map((job: any) => (
-              <details key={job.canonical_url} className="source-row">
-                <summary>
-                  {job.title} · {job.employer_name} · {job.location_text}
-                </summary>
-                <dl className="phrase-evidence">
-                  {(result.evidence || [])
-                    .filter((e: any) => e.canonical_url === job.canonical_url &&
-                      [selected?.skill_a, selected?.skill_b].includes(e.skill_id))
-                    .map((e: any) => (
-                      <div key={e.skill_id}>
-                        <dt>{e.skill_name} · exact matched phrase</dt>
-                        <dd><q>{e.source_phrase}</q></dd>
-                        <dd className="caption">Method: {e.extraction_method} · Version: {e.extraction_version}</dd>
-                      </div>
-                    ))}
-                </dl>
-                <p className="eyebrow">{reviewed ? "RELEASED SOURCE DESCRIPTION" : "COMPLETE SYNTHETIC DESCRIPTION"}</p>
-                <p>{job.description_text}</p>
-                {reviewed && /^https:\/\//.test(job.canonical_url) && <a className="text-link" href={job.canonical_url} target="_blank" rel="noreferrer">Open original posting</a>}
-                <p className="caption">
-                  {reviewed ? `Released record · ${job.source_job_id} · availability may have changed since collection` : `Generated example · ${job.source_job_id} · not a real vacancy`}
-                </p>
-              </details>
-            ))}
-            {supportJobs.length > 8 && (
-              <button className="button-secondary" onClick={() => setShowAllEvidence(!showAllEvidence)}>
-                {showAllEvidence ? "Show first 8 examples" : `Show all ${supportJobs.length} supporting examples`}
-              </button>
-            )}
-          </article>
+          {reviewed && (
+            <article className="panel">
+              <p className="eyebrow">SOURCE DRILL-DOWN</p>
+              <h2>
+                Inspect the supporting examples <ArrowRight size={20} />
+              </h2>
+              <p>
+                {supportJobs.length} {postingLabel} support the selected pair.
+                {" "}Open a record for its source text and original URL.
+              </p>
+              {supportJobs.slice(0, showAllEvidence ? supportJobs.length : 8).map((job: any) => (
+                <details key={job.canonical_url} className="source-row">
+                  <summary>
+                    {job.title} · {job.employer_name} · {job.location_text}
+                  </summary>
+                  <dl className="phrase-evidence">
+                    {(result.evidence || [])
+                      .filter((e: any) => e.canonical_url === job.canonical_url &&
+                        [selected?.skill_a, selected?.skill_b].includes(e.skill_id))
+                      .map((e: any) => (
+                        <div key={e.skill_id}>
+                          <dt>{e.skill_name} · exact matched phrase</dt>
+                          <dd><q>{e.source_phrase}</q></dd>
+                          <dd className="caption">Method: {e.extraction_method} · Version: {e.extraction_version}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                  <p className="eyebrow">RELEASED SOURCE DESCRIPTION</p>
+                  <p>{job.description_text}</p>
+                  {/^https:\/\//.test(job.canonical_url) && <a className="text-link" href={job.canonical_url} target="_blank" rel="noreferrer">Open original posting</a>}
+                  <p className="caption">
+                    Released record · {job.source_job_id} · availability may have changed since collection
+                  </p>
+                </details>
+              ))}
+              {supportJobs.length > 8 && (
+                <button className="button-secondary" onClick={() => setShowAllEvidence(!showAllEvidence)}>
+                  {showAllEvidence ? "Show first 8 examples" : `Show all ${supportJobs.length} supporting examples`}
+                </button>
+              )}
+            </article>
+          )}
         </>
       )}
     </section>
