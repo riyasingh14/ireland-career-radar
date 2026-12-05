@@ -68,7 +68,7 @@ def build_evidence_plan(assessment: dict, recommendations: dict[str, str]) -> di
             "project_brief": None if unknown else brief,
             "deliverables": [] if unknown else [
                 "A short business brief: stakeholder, decision question, input data and success criteria.",
-                "A reproducible artefact with a README, permitted or synthetic inputs and documented assumptions.",
+                "A reproducible artefact with a README, permitted inputs and documented assumptions.",
                 "Validation results and an executive readout connecting findings to a decision and limitations.",
             ],
             "completion_checks": ([

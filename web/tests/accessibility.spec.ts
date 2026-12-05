@@ -9,7 +9,8 @@ test("all analytical routes pass automated WCAG A/AA checks", async ({ page }) =
     await expect(page.locator("main h1")).toBeVisible();
     if (route === "constellation") await expect(page.locator(".graph-layout")).toBeVisible();
     if (route === "readiness" || route === "diagnostic") {
-      await page.getByRole("button", { name: "Try a synthetic example" }).click();
+      if (route === "readiness") await page.getByLabel("Job description", { exact: true }).fill("SQL is required. Python is preferred.");
+      else await page.getByRole("button", { name: "Try a synthetic example" }).click();
       await page.getByRole("button", { name: route === "readiness" ? "Extract requirements" : "Analyse description" }).click();
       if (route === "readiness") {
         await page.getByRole("button", { name: "Assess my evidence" }).click();

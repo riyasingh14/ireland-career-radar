@@ -16,7 +16,7 @@ import {
   Sun,
 } from "lucide-react";
 import { api, Bootstrap } from "./lib/api";
-import type { DescriptionTransfer } from "./lib/descriptionJourney";
+import type { DescriptionDestination, DescriptionTransfer, MarketListing } from "./lib/descriptionJourney";
 import DataCoverage from "./components/DataCoverage";
 import MarketSnapshot from "./components/MarketSnapshot";
 import { useStudioMotion } from "./components/StudioMotion";
@@ -207,7 +207,10 @@ function Home({ bootstrap, motionEnabled }: { bootstrap: Bootstrap | null; motio
     </>
   );
 }
-function Methodology({ bootstrap }: { bootstrap: Bootstrap | null }) {
+function Methodology({ bootstrap, onUseDescription }: {
+  bootstrap: Bootstrap | null;
+  onUseDescription: (destination: DescriptionDestination, text: string, listing: MarketListing) => void;
+}) {
   return (
     <section className="tool-page">
       <p className="eyebrow">METHODS / LIMITATIONS</p>
@@ -276,7 +279,7 @@ function Methodology({ bootstrap }: { bootstrap: Bootstrap | null }) {
             classifications can be corrected before assessment.
           </p>
         </article>
-        <MarketSnapshot />
+        <MarketSnapshot onUseDescription={onUseDescription} />
         <article className="panel">
           <h2>From research to public data</h2>
           <p>
@@ -320,11 +323,15 @@ export default function App() {
       // The toggle still works in this session if storage is unavailable.
     }
   }, [darkMode]);
-  const [descriptionTransfer, setDescriptionTransfer] = useState<DescriptionTransfer | null>(null);
+  const [descriptionTransfer, setDescriptionTransfer] = useState<(DescriptionTransfer & { destination: DescriptionDestination }) | null>(null);
   const consumeTransfer = useCallback((id: string) => setDescriptionTransfer(current => current?.id === id ? null : current), []);
   const assessDescription = (input: DescriptionTransfer) => {
-    setDescriptionTransfer(input);
+    setDescriptionTransfer({ ...input, destination: "readiness" });
     location.hash = "/readiness";
+  };
+  const useMarketDescription = (destination: DescriptionDestination, text: string, marketListing: MarketListing) => {
+    setDescriptionTransfer({ id: crypto.randomUUID(), text, marketListing, reference: null, referenceModified: false, destination });
+    location.hash = "/" + destination;
   };
   const [route, setRoute] = useState(currentRoute),
     [menu, setMenu] = useState(false),
@@ -335,7 +342,7 @@ export default function App() {
     const change = () => {
       const next = currentRoute();
       setRoute(next);
-      if (next !== "readiness") setDescriptionTransfer(null);
+      setDescriptionTransfer(current => current?.destination === next ? current : null);
       setMenu(false);
       window.scrollTo(0, 0);
       // A mobile route change hides navigation: move focus back into visible content.
@@ -453,7 +460,7 @@ export default function App() {
         ) : route === "builder" ? (
           <Builder />
         ) : route === "methodology" ? (
-          <Methodology bootstrap={bootstrap} />
+          <Methodology bootstrap={bootstrap} onUseDescription={useMarketDescription} />
         ) : active ? (
           <>
             <div className="breadcrumb">
@@ -465,11 +472,12 @@ export default function App() {
               {route === "constellation" ? (
                 <Constellation bootstrap={bootstrap} />
               ) : route === "readiness" ? (
-                <Readiness bootstrap={bootstrap} incoming={descriptionTransfer} onConsume={consumeTransfer} />
+                <Readiness bootstrap={bootstrap} incoming={descriptionTransfer?.destination === "readiness" ? descriptionTransfer : null} onConsume={consumeTransfer} />
               ) : route === "mobility" ? (
                 <Mobility bootstrap={bootstrap} />
               ) : (
-                <Diagnostic bootstrap={bootstrap} onAssessRole={assessDescription} />
+                <Diagnostic bootstrap={bootstrap} incoming={descriptionTransfer?.destination === "diagnostic" ? descriptionTransfer : null}
+                  onConsume={consumeTransfer} onAssessRole={assessDescription} />
               )}
             </ToolEntrance>
           </>

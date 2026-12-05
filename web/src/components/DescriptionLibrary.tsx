@@ -1,5 +1,14 @@
 import { ArrowUpRight } from "lucide-react";
 import { DescriptionSample } from "../lib/api";
+import type { MarketListing } from "../lib/descriptionJourney";
+
+export function MarketListingSource({ listing }: { listing: MarketListing }) {
+  return <div className="description-source" role="note" aria-label="Market listing source">
+    <strong>{listing.title} · {listing.employer}</strong>
+    <p>{listing.location}. You’re analysing the text you pasted. Check the original posting for current availability.</p>
+    <a className="text-link" href={listing.url} target="_blank" rel="noreferrer">Open original posting <ArrowUpRight size={14} /></a>
+  </div>;
+}
 
 export function descriptionProvenance(sample: DescriptionSample | null, modified: boolean) {
   return sample ? {

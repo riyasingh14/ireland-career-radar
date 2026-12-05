@@ -49,6 +49,17 @@ class RequirementTests(unittest.TestCase):
             text = f"Required skills:\nSQL\n{heading}\nPython training provided."
             self.assertEqual(self.kinds(text), {"sql": "required", "python": "uncertain"})
 
+    def test_experience_headings_classify_bullets_and_preserve_explicit_cues(self):
+        text = (
+            "**Required Experience**\n- Process mapping sessions.\n- Excel is optional.\n"
+            "## Desirable Experience\n- Python.\n- SQL is not required.\n"
+            "## About Albany Beck\n- Tableau training is available."
+        )
+        self.assertEqual(self.kinds(text), {
+            "process_mapping": "required", "excel": "preferred", "python": "preferred",
+            "sql": "negated", "tableau": "uncertain",
+        })
+
     def test_contextual_examples_are_not_mandatory(self):
         rows = extract_requirements('Examples such as SQL are required reading.', self.taxonomy)
         self.assertEqual(rows[0]["requirement_type"], "uncertain")

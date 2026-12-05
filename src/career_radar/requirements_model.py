@@ -6,7 +6,7 @@ import re
 
 from career_radar.normalise import Skill
 
-EXTRACTION_VERSION = "requirements-v2-bounded"
+EXTRACTION_VERSION = "requirements-v3-section-headings"
 MAX_REQUIREMENTS = 200
 MAX_CONTEXT_CHARS = 600
 
@@ -20,6 +20,17 @@ class RequirementLimitError(AnalysisLimitError):
 _REQUIRED = r"\b(?:required|essential|mandatory|must(?: have)?|need(?:ed)?|requirements)\b"
 _PREFERRED = r"\b(?:preferred|desirable|optional|nice[- ]to[- ]have|advantage|bonus)\b"
 _NEGATED = r"\b(?:not\s+(?:strictly\s+)?(?:required|essential|necessary|mandatory)|no\s+(?:prior\s+)?(?:experience|knowledge|proficiency)(?:\s+\w+){0,6}\s+(?:required|necessary)|do(?:es)?\s+not\s+require|no\s+(?:prior\s+)?(?:\w+\s+){1,4}experience\s+(?:is\s+)?required)\b"
+_REQUIREMENT_HEADING = re.compile(
+    r"(?:requirements|must have|nice[- ]to[- ]have|"
+    r"(?:essential|required|preferred|desirable)(?: (?:skills|experience|qualifications))?)",
+    re.I,
+)
+_OTHER_HEADING = re.compile(
+    r"benefits|about us|about the company|(?:key )?responsibilities|duties|"
+    r"what we offer|our offer|the role|role purpose|programme scope|about you|"
+    r"company overview|compensation|salary|how to apply",
+    re.I,
+)
 
 
 def _kind(context: str) -> str:
@@ -48,12 +59,16 @@ def extract_requirements(text: str, taxonomy: list[Skill]) -> list[dict]:
     for sentence in re.finditer(r"[^\n]+?(?:[.!?](?=\s|$)|(?=\n|$))", text):
         source = sentence.group()
         stripped = source.strip()
-        if re.fullmatch(r"(?:essential(?: skills)?|requirements|required(?: skills)?|must have|preferred(?: skills)?|desirable(?: skills)?|nice to have)\s*:", stripped, re.I):
-            heading_kind = _kind(stripped)
-            continue
-        if re.fullmatch(r"(?:benefits|about us|about the company|responsibilities|duties|what we offer|our offer|the role|about you|company overview|compensation|salary)\s*:?", stripped, re.I):
-            heading_kind = "uncertain"
-            continue
+        if sentence.start() == 0 or text[sentence.start() - 1] == "\n":
+            markdown_heading = bool(re.match(r"#{1,6}\s+", stripped))
+            heading = re.sub(r"^#{1,6}\s+", "", stripped)
+            heading = heading.rstrip(":").strip().removeprefix("**").removesuffix("**").rstrip(":").strip()
+            if _REQUIREMENT_HEADING.fullmatch(heading):
+                heading_kind = _kind(heading)
+                continue
+            if markdown_heading or _OTHER_HEADING.fullmatch(heading):
+                heading_kind = "uncertain"
+                continue
         if stripped.endswith(":"):
             heading_kind = "uncertain"
         # Commas/semicolons and contrast words delimit independent assertions.

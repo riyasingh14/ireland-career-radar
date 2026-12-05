@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import asdict
 from functools import lru_cache
+import hashlib
 import math
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from career_radar.mobility_cohorts import validate_filters, select_cohort, guard
 from career_radar.listing_conditions import extract_listing_conditions
 from career_radar.normalise import load_taxonomy
 from career_radar.readiness import assess_readiness, export_analysis, hypothetical_readiness
-from career_radar.requirements_model import extract_requirements
+from career_radar.requirements_model import MAX_REQUIREMENTS, extract_requirements
 from career_radar.description_samples import load_description_samples
 from career_radar.public_data import public_dataset
 
@@ -66,6 +67,35 @@ def _text(value, name, maximum=30000, required=False):
     if not isinstance(value, str) or len(value) > maximum or (required and not value.strip()):
         raise ValueError(f'{name} must be text of at most {maximum} characters' + (' and cannot be empty.' if required else '.'))
     return value
+
+
+def _manual_requirements(text, items, extracted):
+    if not isinstance(items, list) or len(items) > min(20, MAX_REQUIREMENTS - len(extracted)):
+        raise ValueError('Too many manually added requirements.')
+    names = {skill.skill_name.casefold(): skill.skill_id for skill in taxonomy()}
+    seen = {row['skill_id'] for row in extracted}
+    rows = []
+    for item in items:
+        item = _object(item, 'Manually added requirement')
+        name = _text(item.get('name'), 'Requirement name', 100, required=True).strip()
+        quote = _text(item.get('quote'), 'Exact source wording', 600, required=True).strip()
+        kind = item.get('kind')
+        start = text.find(quote)
+        if start < 0 or kind not in ('required', 'preferred'):
+            raise ValueError('Manual requirements need an exact quote and a classification.')
+        digest = hashlib.sha256(name.casefold().encode()).hexdigest()[:20]
+        skill_id = names.get(name.casefold(), f'manual-{digest}')
+        if skill_id in seen:
+            raise ValueError('This skill already has a requirement.')
+        seen.add(skill_id)
+        end = start + len(quote)
+        rows.append({
+            'requirement_id': f'manual-{digest}', 'skill_id': skill_id, 'skill_name': name,
+            'source_phrase': quote, 'source_text': quote, 'start': start, 'end': end,
+            'context_start': start, 'context_end': end, 'context_truncated': False,
+            'requirement_type': kind, 'classification_provenance': 'user-added',
+        })
+    return rows
 
 
 def _number(value, name, low, high, integer=False):
@@ -150,6 +180,7 @@ def dispatch(action, payload=None):
         if action == 'diagnostic':
             return analyze_description(text, taxonomy())
         requirements = extract_requirements(text, taxonomy())
+        requirements += _manual_requirements(text, payload.get('manual_requirements', []), requirements)
         overrides = _object(payload.get('classifications', {}), 'classifications')
         evidence = _object(payload.get('evidence', {}), 'evidence')
         identifiers = {r['requirement_id'] for r in requirements}
@@ -163,9 +194,9 @@ def dispatch(action, payload=None):
                 raise ValueError('Unknown evidence status.')
             _text(item.get('note', ''), 'Evidence note', 500)
         reviewed = [{**r, 'requirement_type': overrides.get(r['requirement_id'], r['requirement_type']),
-                     'extracted_requirement_type': r['requirement_type'],
-                     'classification_provenance': 'user-confirmed' if r['requirement_id'] in overrides else 'rule-extracted',
-                     'classification_corrected': overrides.get(r['requirement_id'], r['requirement_type']) != r['requirement_type']}
+                     'extracted_requirement_type': None if r.get('classification_provenance') == 'user-added' else r['requirement_type'],
+                     'classification_provenance': r.get('classification_provenance') or ('user-confirmed' if r['requirement_id'] in overrides else 'rule-extracted'),
+                     'classification_corrected': r['requirement_id'] in overrides and overrides[r['requirement_id']] != r['requirement_type']}
                     for r in requirements]
         result = assess_readiness(reviewed, evidence)
         plan = build_evidence_plan(result, proof_recommendations())

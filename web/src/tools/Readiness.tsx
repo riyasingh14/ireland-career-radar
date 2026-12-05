@@ -2,11 +2,13 @@ import type { DescriptionTransfer } from "../lib/descriptionJourney";
 import ToolStatus from "../components/ToolStatus";
 import { useEffect, useRef, useState } from "react";
 import { Compass, Download, ArrowRight, RotateCcw } from "lucide-react";
-import { api, Bootstrap, DEMO_TEXT, downloadJSON, format, DescriptionSample } from "../lib/api";
-import DescriptionLibrary, { descriptionProvenance } from "../components/DescriptionLibrary";
+import { api, Bootstrap, downloadJSON, format, DescriptionSample } from "../lib/api";
+import DescriptionLibrary, { descriptionProvenance, MarketListingSource } from "../components/DescriptionLibrary";
 import ListingConditions, { ListingCondition } from "../components/ListingConditions";
 import EvidencePlanner, { ActionPlan, EvidenceAction, EvidenceBreakdown } from "../components/EvidencePlanner";
 type Entry = { status: string; note: string; provenance?: string };
+type ManualRequirement = { name: string; quote: string; kind: string };
+const emptyManualRequirement: ManualRequirement = { name: "", quote: "", kind: "required" };
 const provenanceLabels: Record<string, string> = { self_declared: "Self-declared", project_linked: "Project-linked", coursework_linked: "Coursework-linked" };
 function Summary({ result }: { result: any }) {
   return (
@@ -62,18 +64,22 @@ export default function Readiness({
     [error, setError] = useState(""),
     [gap, setGap] = useState(""),
     [plan, setPlan] = useState(""),
-    [example, setExample] = useState(incoming?.example || false),
-    [sourceId, setSourceId] = useState(""),
     [conditions, setConditions] = useState<ListingCondition[]>([]),
     [conditionResponses, setConditionResponses] = useState<Record<string, string>>({}),
     [extracted, setExtracted] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const [manualRequirements, setManualRequirements] = useState<ManualRequirement[]>([]);
+  const [manualDraft, setManualDraft] = useState(emptyManualRequirement);
+  const whatIf = useRef<HTMLDetailsElement>(null);
   useEffect(() => () => request.current?.abort(), []);
   const [reference, setReference] = useState<DescriptionSample | null>(incoming?.reference || null);
   const [referenceModified, setReferenceModified] = useState(incoming?.referenceModified || false);
-  const [fromDiagnostic, setFromDiagnostic] = useState(Boolean(incoming));
+  const [marketListing, setMarketListing] = useState(incoming?.marketListing);
+  const [fromDiagnostic, setFromDiagnostic] = useState(Boolean(incoming && !incoming.marketListing));
   useEffect(() => { if (incoming) onConsume(incoming.id); }, [incoming, onConsume]);
   const invalidate = () => {
+    setManualRequirements([]);
+    setManualDraft(emptyManualRequirement);
     setRequirements([]);
     setConditions([]);
     setConditionResponses({});
@@ -93,13 +99,15 @@ export default function Readiness({
     setError("");
     setText("");
     setFromDiagnostic(false);
+    setMarketListing(undefined);
     setReference(null);
     setReferenceModified(false);
-    setExample(false);
-    setSourceId("");
     invalidate();
   };
-  async function send(mode: "extract" | "assess" | "scenario") {
+  async function send(mode: "extract" | "assess" | "scenario" | "add") {
+    const manual = mode === "add"
+      ? [...manualRequirements, { ...manualDraft, name: manualDraft.name.trim(), quote: manualDraft.quote.trim() }]
+      : manualRequirements;
     request.current?.abort();
     const c = new AbortController();
     request.current = c;
@@ -110,7 +118,8 @@ export default function Readiness({
         "readiness",
         {
           text,
-          ...(mode !== "extract"
+          manual_requirements: manual,
+          ...(mode === "assess" || mode === "scenario"
             ? { evidence: entries, classifications: kinds }
             : {}),
           ...(mode === "scenario"
@@ -120,12 +129,21 @@ export default function Readiness({
         c.signal,
       );
       if (mode === "extract") {
+        setManualDraft(emptyManualRequirement);
         setRequirements(data.requirements);
         setConditions(data.listing_conditions || []);
         setConditionResponses({});
         setExtracted(true);
         setKinds({});
         setEntries({});
+        setResult(null);
+        setScenario(null);
+        setReport(null);
+        setActionPlan(null);
+      } else if (mode === "add") {
+        setRequirements(data.requirements);
+        setManualRequirements(manual);
+        setManualDraft(emptyManualRequirement);
         setResult(null);
         setScenario(null);
         setReport(null);
@@ -161,6 +179,18 @@ export default function Readiness({
     setReport(null);
     setActionPlan(null);
   };
+  const removeManualRequirement = (requirement: { requirement_id: string; skill_name: string }) => {
+    const { requirement_id: id, skill_name: name } = requirement;
+    setRequirements(current => current.filter(row => row.requirement_id !== id));
+    setManualRequirements(current => current.filter(item => item.name !== name));
+    setEntries(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== id)));
+    setKinds(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== id)));
+    setResult(null);
+    setScenario(null);
+    setReport(null);
+    setActionPlan(null);
+    setError("");
+  };
   const reviewAction = (action: EvidenceAction) => {
     const row = result.rows.find((r: any) => action.requirement_ids.includes(r.requirement_id) && r.status === "unknown");
     document.getElementById("evidence-status-" + (row?.requirement_id || action.requirement_ids[0]))?.focus();
@@ -170,8 +200,51 @@ export default function Readiness({
     setGap(row?.requirement_id || "");
     setPlan(action.project_brief || "");
     setScenario(null);
+    if (whatIf.current) whatIf.current.open = true;
     requestAnimationFrame(() => document.getElementById("planned-evidence")?.focus());
   };
+  const skillSummary: Pick<EvidenceAction, "skill_name" | "requirement_ids" | "status" | "weight">[] = result?.skill_summary || [];
+  const strongest = skillSummary.filter(skill => skill.status === "supported").sort((a, b) => b.weight - a.weight)[0];
+  const strongestRow = strongest && result.rows.find((row: any) =>
+    strongest.requirement_ids.includes(row.requirement_id) && row.evidence_note,
+  );
+  const strongestNote = strongestRow?.evidence_note;
+  const priority = actionPlan?.actions[0];
+  const priorityRow = result?.rows.find((row: any) => priority?.requirement_ids.includes(row.requirement_id));
+  const evidenceTarget = strongestRow || priorityRow || result?.rows[0];
+  const conditionToClarify = conditions.find(condition => conditionResponses[condition.condition_id] === "clarify")
+    || conditions.find(condition => (conditionResponses[condition.condition_id] || "unknown") === "unknown");
+  const preparation = [
+    {
+      label: "Draft one CV bullet",
+      prompt: strongestRow
+        ? `Use your ${strongestRow.skill_name} evidence to describe what you did and the result you can substantiate.`
+        : evidenceTarget
+          ? `Find an example from your work, projects, or coursework that demonstrates ${evidenceTarget.skill_name}. Use the facts you can substantiate to draft a bullet.`
+          : "Find a requirement in the job description and an example from your own work that addresses it.",
+      source: evidenceTarget?.source_text,
+    },
+    {
+      label: "Prepare one interview example",
+      prompt: strongestRow
+        ? `For ${strongestRow.skill_name}, prepare a short account of the situation, your own actions, and the outcome you observed.`
+        : evidenceTarget
+          ? `Look for a real instance where you used ${evidenceTarget.skill_name}. Write down the situation, what you did, and what you can say about the outcome.`
+          : "Pick a responsibility from the listing and find a real example you can explain in an interview.",
+      source: evidenceTarget?.source_text,
+    },
+    {
+      label: "Prepare one question to clarify",
+      prompt: conditionToClarify
+        ? "Ask the recruiter how they interpret the condition below and what evidence or alternatives they accept."
+        : priorityRow
+          ? `Ask what an example of ${priorityRow.skill_name} at the level expected for this role would look like.`
+          : evidenceTarget
+            ? `Ask how ${evidenceTarget.skill_name} is used in the role day to day.`
+            : "Identify a point in the job description you would like the recruiter to clarify.",
+      source: conditionToClarify?.source_text || priorityRow?.source_text || evidenceTarget?.source_text,
+    },
+  ];
   const gaps = (result?.rows || []).filter(
     (r: any) => r.weight && r.status !== "supported" &&
       result.skill_summary.some((s: any) => s.requirement_ids.includes(r.requirement_id)),
@@ -197,6 +270,7 @@ export default function Readiness({
       </div>
       {fromDiagnostic && <div className="journey-received" role="note" aria-label="Description carried from Diagnostic"><div><strong>Continue your role assessment</strong><p>Started from JD Diagnostic. Review the current text, then extract its requirements. Your findings and candidate evidence have not been pre-filled.</p></div><button className="button-small" onClick={clear}>Discard carried description</button></div>}
       <ToolStatus busy={busy}>Checking requirements and your submitted evidence…</ToolStatus>
+      {marketListing && <MarketListingSource listing={marketListing} />}
       <article className="panel">
         <div className="panel-heading">
           <div>
@@ -208,30 +282,6 @@ export default function Readiness({
             Clear all
           </button>
         </div>
-        <DescriptionLibrary samples={bootstrap?.description_samples || []} selected={reference}
-          modified={referenceModified} disabled={busy} onSelect={(sample) => {
-            setFromDiagnostic(false); setText(sample.text); setReference(sample); setReferenceModified(false);
-            setSourceId(""); setExample(false); setError(""); invalidate();
-          }} />
-        {bootstrap?.data_mode !== "reviewed-sample" && <label className="field">
-          Choose a synthetic source posting (optional)
-          <select aria-label="Choose a synthetic source posting (optional)" value={sourceId} disabled={busy || !bootstrap} onChange={(e) => {
-            setFromDiagnostic(false);
-            const posting = bootstrap?.snapshot.postings.find((p: any) => p.canonical_url === e.target.value);
-            setSourceId(e.target.value);
-            setReference(null); setReferenceModified(false);
-            setText(posting?.description_text || "");
-            setExample(Boolean(posting));
-            invalidate();
-          }}>
-            <option value="">Use pasted text or the authored example</option>
-            {(bootstrap?.snapshot.postings || []).map((p: any, index: number) => <option key={p.canonical_url} value={p.canonical_url}>
-              Fictional #{index + 1} · {p.employer_name} · {p.location_text}
-            </option>)}
-          </select>
-        </label>}
-        {sourceId && <p className="caption">Selected fixture: {sourceId}. All 30 fixtures are fictional Data Analyst examples,
-          not a representative role sample. Mere skill mentions may remain uncertain until you review their context.</p>}
         <label className="field">
           Job description
           <textarea
@@ -243,18 +293,17 @@ export default function Readiness({
             onChange={(e) => {
               setText(e.target.value);
               if (reference) setReferenceModified(e.target.value !== reference.text);
-              setSourceId("");
               invalidate();
             }}
             placeholder="Paste the description you want to compare. Leave out names and contact details."
           />
         </label>
-        {example && (
-          <p className="caption">
-            Started from a synthetic example; edits are your own. No real
-            vacancy is implied.
-          </p>
-        )}
+        <DescriptionLibrary samples={bootstrap?.description_samples || []} selected={reference}
+          modified={referenceModified} disabled={busy} onSelect={(sample) => {
+            setFromDiagnostic(false); setText(sample.text); setReference(sample); setReferenceModified(false);
+            setMarketListing(undefined);
+            setError(""); invalidate();
+          }} />
         <div className="action-row">
           <button
             className="button"
@@ -265,20 +314,6 @@ export default function Readiness({
             {busy ? "Working…" : "Extract requirements"}
             <ArrowRight size={16} />
           </button>
-          <button
-            className="button-secondary"
-            disabled={busy}
-            onClick={() => {
-              setFromDiagnostic(false);
-              setText(bootstrap?.example_description || DEMO_TEXT);
-              setReference(null); setReferenceModified(false);
-              setExample(true);
-              setSourceId("");
-              invalidate();
-            }}
-          >
-            Try a synthetic example
-          </button>
         </div>
       </article>
       {error && (
@@ -288,7 +323,7 @@ export default function Readiness({
       )}
       {extracted && <ListingConditions conditions={conditions} responses={conditionResponses}
         onChange={(id, value) => setConditionResponses({ ...conditionResponses, [id]: value })} />}
-      {requirements.length > 0 && (
+      {extracted && (
         <article className="panel">
           <p className="eyebrow">STEP 02</p>
           <h2>Review the requirement. Add your evidence.</h2>
@@ -302,12 +337,17 @@ export default function Readiness({
               <div className="requirement-card" key={r.requirement_id}>
                 <div className="requirement-head">
                   <h3>{r.skill_name}</h3>
-                  <span className="badge">{kinds[r.requirement_id] == null ? "RULE-EXTRACTED" : "USER-CONFIRMED"}: {kinds[r.requirement_id] ?? r.requirement_type}</span>
+                  <span className="badge">{r.classification_provenance === "user-added" ? "USER-ADDED" : kinds[r.requirement_id] == null ? "RULE-EXTRACTED" : "USER-CONFIRMED"}: {kinds[r.requirement_id] ?? r.requirement_type}</span>
                 </div>
                 <blockquote>{r.source_text}</blockquote>
                 <p className="caption">Exact matched phrase: <q>{r.source_phrase}</q> · Unicode character span [{r.start}:{r.end}].
                   {r.context_truncated && <> Context excerpt [{r.context_start}:{r.context_end}] is truncated; review the complete description above.</>}
                 </p>
+                {r.classification_provenance === "user-added" && (
+                  <button className="button-small" disabled={busy} onClick={() => removeManualRequirement(r)}>
+                    Remove {r.skill_name}
+                  </button>
+                )}
                 <div className="grid-two">
                   <label className="field">
                     Confirm classification for {r.skill_name}
@@ -377,6 +417,31 @@ export default function Readiness({
               </div>
             ))}
           </div>
+          <details>
+            <summary>Add a missing requirement</summary>
+            <div className="grid-two">
+              <label className="field">Requirement name
+                <input value={manualDraft.name} maxLength={100} disabled={busy}
+                  onChange={event => setManualDraft({ ...manualDraft, name: event.target.value })} />
+              </label>
+              <label className="field">Requirement priority
+                <select aria-label="Requirement priority" value={manualDraft.kind} disabled={busy}
+                  onChange={event => setManualDraft({ ...manualDraft, kind: event.target.value })}>
+                  <option value="required">Required</option>
+                  <option value="preferred">Desirable</option>
+                </select>
+              </label>
+            </div>
+            <label className="field">Exact wording from the job description
+              <textarea aria-label="Exact wording from the job description" rows={2} value={manualDraft.quote} maxLength={600} disabled={busy}
+                onChange={event => setManualDraft({ ...manualDraft, quote: event.target.value })} />
+            </label>
+            <p className="caption">Use a short name without personal details. The name appears in the report. The quoted wording stays out of the download.</p>
+            {manualDraft.quote.trim() && !text.includes(manualDraft.quote.trim()) && <p className="notice">Copy the wording exactly as it appears in the job description.</p>}
+            <button className="button-secondary" disabled={busy || !manualDraft.name.trim() || !manualDraft.quote.trim() || !text.includes(manualDraft.quote.trim())} onClick={() => send("add")}>
+              Add requirement
+            </button>
+          </details>
           <p className="caption">
             Uncertain and negated mentions are excluded. Repeated skills count
             once at the strongest requirement level. Untouched classifications retain
@@ -385,14 +450,14 @@ export default function Readiness({
           </p>
           <button
             className="button"
-            disabled={busy}
+            disabled={busy || requirements.length === 0}
             onClick={() => send("assess")}
           >
             {busy ? "Assessing evidence…" : "Assess my evidence"} <ArrowRight size={16} />
           </button>
         </article>
       )}
-      {requirements.length === 0 && result === null && text && (
+      {!extracted && result === null && text && (
         <p className="caption">
           Extract requirements first. A description with no recognised skills
           cannot support an alignment index.
@@ -400,8 +465,48 @@ export default function Readiness({
       )}
       {result && (
         <>
-          <article className="panel">
-            <p className="eyebrow">YOUR SUBMITTED BASELINE</p>
+          <section className="panel" aria-labelledby="application-brief">
+            <h2 id="application-brief">Your application brief</h2>
+            <dl className="definition-list application-brief">
+              <div>
+                <dt>Strongest evidence</dt>
+                <dd>{strongest ? <><strong>{strongest.skill_name}</strong>{strongestNote && <> · {strongestNote}</>}</> : "No skill has fully supported evidence in this assessment yet."}</dd>
+              </div>
+              <div>
+                <dt>Priority gap</dt>
+                <dd>{priority ? <><strong>{priority.skill_name}</strong> · {priority.reason}</> : "No priority gap was identified in the assessed skill requirements."}</dd>
+              </div>
+              <div>
+                <dt>Next action</dt>
+                <dd>{priority?.status === "unknown"
+                  ? priority.completion_checks[0]
+                  : priority?.status === "partial"
+                    ? `Start with your existing ${priority.skill_name} evidence. Add a concrete result or artefact that covers the missing part of the requirement.`
+                    : priority?.project_brief || (strongest
+                      ? `Prepare a short explanation of what you did and what changed for your ${strongest.skill_name} example.`
+                      : "Check the original description and confirm the requirements before assessing your evidence.")}</dd>
+              </div>
+            </dl>
+          </section>
+          <section className="panel" aria-labelledby="prepare-application">
+            <h2 id="prepare-application">Prepare this application</h2>
+            <div className="definition-list application-brief application-checklist">
+              {preparation.map(({ label, prompt, source }) => (
+                <div key={label}>
+                  <label><input type="checkbox" /> {label}</label>
+                  <div>
+                    <p>{prompt}</p>
+                    {source && <details>
+                      <summary>View source wording</summary>
+                      <blockquote>{source}</blockquote>
+                    </details>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+          <details className="panel">
+            <summary>View score and evidence breakdown</summary>
             <h2>Evidence you can explain.</h2>
             <Summary result={result} />
             <EvidenceBreakdown breakdown={result.evidence_breakdown} totalWeight={result.total_weight} />
@@ -440,13 +545,12 @@ export default function Readiness({
             <p className="caption">
               {result.limitation} {result.eligibility_status}
             </p>
-          </article>
+          </details>
           {actionPlan && <EvidencePlanner plan={actionPlan} rows={result.rows} busy={busy}
             onExplore={exploreAction} onReview={reviewAction} />}
           {gaps.length > 0 && (
-            <article className="panel">
-              <p className="eyebrow">WHAT IF?</p>
-              <h2>Explore one next step.</h2>
+            <details className="panel" ref={whatIf}>
+              <summary>Explore a what-if scenario</summary>
               <p>
                 Compare hypothetical completed evidence without changing your
                 submitted baseline. This changes one source requirement only;
@@ -510,7 +614,7 @@ export default function Readiness({
                   </p>
                 </>
               )}
-            </article>
+            </details>
           )}
           <div className="export-panel">
             <div>

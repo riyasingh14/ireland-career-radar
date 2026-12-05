@@ -1,14 +1,16 @@
+import { DEMO_TEXT } from "../src/lib/api";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 test("project plan hands off to what-if without claiming completed evidence", async ({ page }) => {
   await page.goto("/#/readiness");
-  await page.getByRole("button", { name: "Try a synthetic example" }).click();
+  await page.getByLabel("Job description", { exact: true }).fill(DEMO_TEXT);
   await page.getByRole("button", { name: "Extract requirements" }).click();
   for (const skill of ["SQL", "Python", "Excel"]) {
     await page.getByLabel(`Evidence status for ${skill}`, { exact: true }).selectOption("missing");
   }
   await page.getByRole("button", { name: "Assess my evidence" }).click();
+  await page.getByText("View score and evidence breakdown", { exact: true }).click();
   await expect(page.getByText("0 / 100", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your next evidence action." })).toBeVisible();
   await expect(page.locator(".evidence-weight-bar")).toHaveAccessibleName(/Missing evidence: 7 of 7/);
@@ -92,6 +94,7 @@ test("supported evidence needs no new project and expanded partial-evidence plan
   await page.getByLabel("Evidence status for SQL", { exact: true }).selectOption("partial");
   await expect(page.locator(".evidence-planner")).toHaveCount(0);
   await page.getByRole("button", { name: "Assess my evidence" }).click();
+  await page.getByText("View score and evidence breakdown", { exact: true }).click();
   await expect(page.getByText("62.5 / 100", { exact: true })).toBeVisible();
   await page.getByText("Deliverables and completion checks", { exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

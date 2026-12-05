@@ -52,6 +52,6 @@ test("reduced-motion opening stays static and reveals a usable tool", async ({ p
   await expect(page.getByTestId("tool-opening")).toBeVisible();
   expect(await page.locator(".tool-loader-orbit").evaluate(element => getComputedStyle(element).animationName)).toBe("none");
   await expect(page.getByRole("heading", { name: "Opportunity Readiness Studio", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try a synthetic example", exact: true })).toBeEnabled();
+  await expect(page.getByLabel("Job description", { exact: true })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

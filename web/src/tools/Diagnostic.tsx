@@ -3,14 +3,16 @@ import ToolStatus from "../components/ToolStatus";
 import { useEffect, useRef, useState } from "react";
 import { Download, ScanText, ArrowRight, RotateCcw } from "lucide-react";
 import { api, Bootstrap, DEMO_TEXT, downloadJSON, DescriptionSample } from "../lib/api";
-import DescriptionLibrary, { descriptionProvenance } from "../components/DescriptionLibrary";
+import DescriptionLibrary, { descriptionProvenance, MarketListingSource } from "../components/DescriptionLibrary";
 export default function Diagnostic({
-  bootstrap, onAssessRole,
+  bootstrap, incoming, onConsume, onAssessRole,
 }: {
   bootstrap: Bootstrap | null;
+  incoming: DescriptionTransfer | null;
+  onConsume: (id: string) => void;
   onAssessRole: (input: DescriptionTransfer) => void;
 }) {
-  const [text, setText] = useState(""),
+  const [text, setText] = useState(incoming?.text || ""),
     [result, setResult] = useState<any>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -21,11 +23,14 @@ export default function Diagnostic({
     [category, setCategory] = useState("All categories");
   const [reference, setReference] = useState<DescriptionSample | null>(null);
   const [referenceModified, setReferenceModified] = useState(false);
+  const [marketListing, setMarketListing] = useState(incoming?.marketListing);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => { if (incoming) onConsume(incoming.id); }, [incoming, onConsume]);
   const clear = () => {
     request.current?.abort();
     setText("");
+    setMarketListing(undefined);
     setResult(null);
     setBusy(false);
     setError("");
@@ -120,6 +125,7 @@ export default function Diagnostic({
         model is used.
       </div>
       <ToolStatus busy={busy}>Analysing the description and locating source evidence…</ToolStatus>
+      {marketListing && <MarketListingSource listing={marketListing} />}
       <article className="panel">
         <div className="panel-heading">
           <h2>Start with the description.</h2>
@@ -130,7 +136,7 @@ export default function Diagnostic({
         </div>
         <DescriptionLibrary samples={bootstrap?.description_samples || []} selected={reference}
           modified={referenceModified} disabled={busy} onSelect={(sample) => {
-            setText(sample.text); setReference(sample); setReferenceModified(false); setExample(false);
+            setText(sample.text); setReference(sample); setReferenceModified(false); setExample(false); setMarketListing(undefined);
             setResult(null); setError(""); setReviews({}); setEdits({}); setSelected(null); setCategory("All categories");
           }} />
         {bootstrap?.data_mode !== "reviewed-sample" && bootstrap?.snapshot?.postings?.length > 0 && <label className="field">Or select a fictional source posting
@@ -138,6 +144,7 @@ export default function Diagnostic({
             const posting = bootstrap?.snapshot?.postings?.find((p: any) => p.source_job_id === e.target.value);
             if (!posting) return;
             setText(`${posting.title}\n${posting.location_text}\n${posting.description_text}`);
+            setMarketListing(undefined);
             setReference(null); setReferenceModified(false);
             setExample(true); setResult(null); setError(""); setReviews({}); setEdits({}); setSelected(null);
           }}><option value="">Choose a synthetic example…</option>{bootstrap?.snapshot?.postings?.map((p: any) => <option key={p.source_job_id} value={p.source_job_id}>{p.source_job_id} · {p.title} · {p.location_text}</option>)}</select>
@@ -181,6 +188,7 @@ export default function Diagnostic({
             disabled={busy}
             onClick={() => {
               setText(bootstrap?.example_description || DEMO_TEXT);
+              setMarketListing(undefined);
               setReference(null); setReferenceModified(false);
               setExample(true);
               setResult(null);
@@ -201,10 +209,10 @@ export default function Diagnostic({
       </article>
       {result && (
         <>
-          <section className="journey-next-step" aria-labelledby="assess-this-role-title">
+          {!example && <section className="journey-next-step" aria-labelledby="assess-this-role-title">
             <div><p className="eyebrow">NEXT / YOUR EVIDENCE</p><h2 id="assess-this-role-title">What can you demonstrate for this role?</h2><p>Carry this description into Readiness Studio and build your evidence checklist. Your proposed clarifications stay here; the description itself is carried over.</p></div>
-            <button className="button" disabled={busy || !text.trim()} onClick={() => onAssessRole({ id: crypto.randomUUID(), text, reference, referenceModified, example })}>Assess this role <ArrowRight size={17} /></button>
-          </section>
+            <button className="button" disabled={busy || !text.trim()} onClick={() => onAssessRole({ id: crypto.randomUUID(), text, reference, referenceModified, marketListing })}>Assess this role <ArrowRight size={17} /></button>
+          </section>}
           <div className="section-heading compact-heading">
             <div>
               <p className="eyebrow">THE DOCUMENT, EXAMINED</p>

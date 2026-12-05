@@ -794,6 +794,27 @@ textarea:disabled {
   font-weight: 600;
   text-align: right;
 }
+.application-brief > div {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: 6px 18px;
+}
+.application-brief dd {
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.application-checklist input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--teal);
+}
+.application-checklist p {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .application-brief > div { grid-template-columns: 1fr; }
+}
 .constellation-chart,
 .mobility-network,
 .flow-chart {

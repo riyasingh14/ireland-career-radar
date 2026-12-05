@@ -1,3 +1,4 @@
+import { DEMO_TEXT } from "../src/lib/api";
 import { test, expect } from "@playwright/test";
 
 test("landing navigates to all four tools and labels public data", async ({
@@ -93,7 +94,7 @@ test("readiness needs evidence, keeps scenario separate and clears notes", async
   page,
 }) => {
   await page.goto("/#/readiness");
-  await page.getByRole("button", { name: "Try a synthetic example" }).click();
+  await page.getByLabel("Job description", { exact: true }).fill(DEMO_TEXT);
   await page.getByRole("button", { name: "Extract requirements" }).click();
   await expect(
     page.getByRole("heading", {
@@ -109,11 +110,16 @@ test("readiness needs evidence, keeps scenario separate and clears notes", async
       .fill("Coursework project with tested outputs");
   }
   await page.getByRole("button", { name: "Assess my evidence" }).click();
+  await expect(page.getByRole("region", { name: "Your application brief" })).toContainText("Strongest evidence");
+  await expect(page.getByText("100 / 100", { exact: true })).toBeHidden();
+  await page.getByText("View score and evidence breakdown", { exact: true }).click();
   await expect(page.getByText("100 / 100", { exact: true })).toBeVisible();
   await page
     .getByLabel("Evidence status for SQL", { exact: true })
     .selectOption("missing");
   await page.getByRole("button", { name: "Assess my evidence" }).click();
+  await expect(page.getByLabel("Requirement to explore")).toBeHidden();
+  await page.getByText("Explore a what-if scenario", { exact: true }).click();
   await page
     .getByLabel("Requirement to explore")
     .selectOption({ label: "SQL · required" });
