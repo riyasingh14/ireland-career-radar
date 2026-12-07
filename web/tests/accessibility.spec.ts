@@ -17,7 +17,7 @@ test("all analytical routes pass automated WCAG A/AA checks", async ({ page }) =
         await expect(page.locator(".evidence-planner")).toBeVisible();
       } else await expect(page.getByRole("heading", { name: "Clarity starts with specifics." })).toBeVisible();
     }
-    if (route === "mobility") await expect(page.getByText("Career comparisons need a reviewed job-posting sample. No reviewed sample is available.")).toBeVisible();
+    if (route === "mobility") await expect(page.getByText("No reviewed sample available.")).toBeVisible();
     const review = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     if (review.violations.length) issues.push({ route, violations: review.violations.map((v) => ({ id: v.id, impact: v.impact,
       nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })) })) });

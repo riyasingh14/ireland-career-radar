@@ -153,7 +153,7 @@ test("mobility opens without generating or displaying scenarios", async ({ page 
   });
   await page.goto("/#/mobility");
   await expect(page.getByRole("heading", { name: "Career Mobility Lab" })).toBeVisible();
-  await expect(page.getByText("Career comparisons need a reviewed job-posting sample. No reviewed sample is available.")).toBeVisible();
+  await expect(page.getByText("No reviewed sample available.")).toBeVisible();
   await expect(page.getByText("Scenario controls and generator assumptions", { exact: true })).toHaveCount(0);
   await expect(page.locator(".mobility-network, .flow-chart, .recharts-wrapper")).toHaveCount(0);
   expect(calls).not.toContain("mobility");

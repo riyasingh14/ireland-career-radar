@@ -122,8 +122,8 @@ function SkillEvidence({ skill, target, fromSkill, current, otherTarget }: {
   return <li>
     <details>
       <summary>{skill.name} · {skill.sources.size}/{target.postings.length} postings
-        {" · "}{skillEmployers(skill).size}/{target.employers.size} employers in {target.name}
-        {otherTarget && <> · Also seen in {otherTarget}</>}
+        {" · "}{skillEmployers(skill).size}/{target.employers.size} employers
+        {otherTarget && <> · Also in {otherTarget}</>}
       </summary>
       {(fromSkill ? [[target, skill], [current, fromSkill]] as const : [[target, skill]] as const).map(([role, roleSkill]) => (
         <EmployerEvidence key={role.name} role={role} skill={roleSkill} />
@@ -145,8 +145,8 @@ function NextPathAction({ target, skill, onUseDescription }: {
   return <section className="description-source" aria-label={`Next action for ${target.name}`}>
     <h4>Next action</h4>
     <p>{skill && source
-      ? <>Check how you could demonstrate <strong>{skill.name}</strong>. This posting mentions <q>{source.source_phrase}</q>.</>
-      : "Review this posting and pick one requirement you could demonstrate."}</p>
+      ? <>Check your <strong>{skill.name}</strong> evidence.</>
+      : "Review one requirement in this posting."}</p>
     <div className="action-row">
       <a className="text-link" href={listing.url} target="_blank" rel="noreferrer">
         {listing.title} · {listing.employer} <ArrowUpRight size={12} aria-hidden="true" />
@@ -154,6 +154,10 @@ function NextPathAction({ target, skill, onUseDescription }: {
       {description && description.length <= 30000 && <button className="button-secondary"
         onClick={() => onUseDescription("readiness", description, listing)}>Open in Readiness Studio</button>}
     </div>
+    {source && <details>
+      <summary>View skill wording</summary>
+      <blockquote>{source.source_phrase}</blockquote>
+    </details>}
   </section>;
 }
 
@@ -164,9 +168,9 @@ function MoveCard({ current, target, alternative, onUseDescription }: {
     return <article className="panel" aria-label={`Move to ${target.name}`}>
       <h3>{target.name}</h3>
       <p className="caption">{postingCount(target)}</p>
-      <p>Too little reviewed evidence to compare {current.name} and {target.name}.</p>
+      <p className="caption">Limited evidence for comparison.</p>
       <NextPathAction target={target} onUseDescription={onUseDescription} />
-      <RoleSources role={target} />
+      {target.postings.length > 1 && <RoleSources role={target} />}
     </article>;
   }
   const rankedSkills = [...target.skills].sort(([, a], [, b]) =>
@@ -175,12 +179,12 @@ function MoveCard({ current, target, alternative, onUseDescription }: {
   const shared = rankedSkills.filter(([id]) => current.skills.has(id));
   const targetOnly = rankedSkills.filter(([id]) => !current.skills.has(id));
   const groups = [
-    { label: "Skills seen in both roles", skills: shared, empty: "No shared skills were detected in these postings." },
-    { label: "Skills to investigate", skills: targetOnly, empty: "Every detected target skill also appeared in the current-role sample." },
+    { label: "Shared skills", skills: shared, empty: "None detected." },
+    { label: "Skills to check", skills: targetOnly, empty: "No additional skills detected." },
   ];
   const skillEvidence = ([id, skill]: [string, Skill]) => (
     <SkillEvidence key={id} skill={skill} target={target} current={current} fromSkill={current.skills.get(id)}
-      otherTarget={canCompare(alternative) && !current.skills.has(id) && alternative.skills.has(id) ? alternative.name : undefined} />
+      otherTarget={canCompare(alternative) && alternative.skills.has(id) ? alternative.name : undefined} />
   );
   return <article className="panel" aria-label={`Move to ${target.name}`}>
     <h3>{target.name}</h3>
@@ -213,10 +217,6 @@ export default function Mobility({ bootstrap, onUseDescription }: {
     }
   }
   const [current, first, second] = selected;
-  const allThree = current && selected.every(canCompare)
-    ? [...current.skills].filter(([id]) => first.skills.has(id) && second.skills.has(id))
-      .map(([, skill]) => skill.name).sort()
-    : [];
   return (
     <section className="tool-page">
       <div className="tool-header">
@@ -224,7 +224,7 @@ export default function Mobility({ bootstrap, onUseDescription }: {
         <div className="tool-symbol"><Route size={38} aria-hidden="true" /></div>
       </div>
       {!bootstrap ? <p role="status">Waiting for reviewed posting data.</p> : !reviewed ? (
-        <p className="notice">Career comparisons need a reviewed job-posting sample. No reviewed sample is available.</p>
+        <p className="notice">No reviewed sample available.</p>
       ) : !current ? (
         <section className="panel">
           <p>Comparing two moves needs at least three roles in the reviewed sample.</p>
@@ -232,7 +232,7 @@ export default function Mobility({ bootstrap, onUseDescription }: {
         </section>
       ) : <>
         <section className="panel">
-          <h2>Compare two possible moves</h2>
+          <h2>Compare two moves</h2>
           <div className="filter-bar">
             {["Current role", "First target role", "Second target role"].map((label, index) => (
               <label className="field" key={label}>{label}
@@ -250,14 +250,17 @@ export default function Mobility({ bootstrap, onUseDescription }: {
               </label>
             ))}
           </div>
-          <p className="caption">{current.name}: {postingCount(current)}. Counts show skill mentions in this sample. Actual career moves and pay are outside its scope.</p>
+          <p className="caption">{current.name} · {postingCount(current)}</p>
           {!canCompare(current) && <RoleSources role={current} />}
-          {allThree.length > 0 && <p><strong>Seen in all three roles:</strong> {allThree.slice(0, 3).join(", ")}{allThree.length > 3 && ` · ${allThree.length - 3} more in the cards below`}</p>}
           <details>
             <summary>Sample and method</summary>
             <p>{reviewed.dataset_label}. Collection window: {reviewed.collected_from.slice(0, 10)} to {reviewed.collected_through.slice(0, 10)}.</p>
-            <p>A skill comparison needs at least {minimumPostings} reviewed postings from {minimumEmployers} employers and an extracted skill for each role. A skill counts once per posting. Missing mentions may reflect sample size or extraction coverage.</p>
-            <p>Employer counts use named employers. Excluding the employer with the most mentions removes all its postings from that skill’s comparison. Ties are resolved alphabetically.</p>
+            <ul>
+              <li>Each role needs {minimumPostings}+ reviewed postings, {minimumEmployers}+ employers, and extracted skill evidence.</li>
+              <li>Counts measure mentions, once per posting. Skills to check appeared in the target sample only.</li>
+              <li>Employer counts use named employers. Excluding the top contributor removes all their postings. Ties are alphabetical.</li>
+              <li>The sample covers vacancies. Observed career moves and pay changes are unavailable.</li>
+            </ul>
           </details>
         </section>
         <div className="grid-two">

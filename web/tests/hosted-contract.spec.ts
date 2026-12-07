@@ -100,9 +100,19 @@ test("reviewed Mobility moves show employer breadth and carry a source posting i
   }
   test.skip(health.release_id !== "greenhouse-tech-2026-11-21", "These exact counts belong to the November reviewed release.");
 
+  const simulationRequests: string[] = [];
+  page.on("request", outgoing => {
+    if (outgoing.method() === "POST" && outgoing.postDataJSON()?.action === "mobility") simulationRequests.push(outgoing.url());
+  });
   await page.goto("/#/mobility");
   const card = page.getByRole("article", { name: "Move to Product Manager", exact: true });
-  await card.getByText("Communication · 3/4 postings · 2/2 employers in Product Manager", { exact: true }).click();
+  await card.getByText("Communication · 3/4 postings · 2/2 employers · Also in DevOps / SRE", { exact: true }).click();
+  await expect(page.getByText(/Shared by all three|Scenario controls|Synthetic scenario/)).toHaveCount(0);
+  const topics = await card.locator("li > details > summary").evaluateAll(rows =>
+    rows.map(row => row.textContent?.split(" · ")[0].trim()),
+  );
+  expect(new Set(topics).size).toBe(topics.length);
+  expect(simulationRequests).toEqual([]);
   const evidence = card.getByRole("region", { name: "Communication employer evidence for Product Manager", exact: true });
   await expect(evidence.getByText("3 of 4 postings · 2 of 2 named employers", { exact: true })).toBeVisible();
   const exclude = evidence.getByRole("checkbox", { name: /Exclude Intercom/ });
@@ -119,7 +129,7 @@ test("reviewed Mobility moves show employer breadth and carry a source posting i
   await expect(secondAction.getByRole("link")).toHaveAttribute("href", /^https:\/\//);
   await page.getByLabel("Second target role", { exact: true }).selectOption("Data Analyst");
   const analyst = page.getByRole("region", { name: "Next action for Data Analyst", exact: true });
-  await expect(analyst).toContainText("Review this posting");
+  await expect(analyst).toContainText("Review one requirement");
   await expect(analyst.getByRole("link")).toHaveAttribute("href", /8241324/);
 
   const url = await firstAction.getByRole("link").getAttribute("href");
