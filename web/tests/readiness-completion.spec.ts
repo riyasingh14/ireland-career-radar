@@ -128,3 +128,19 @@ test("a missing requirement can be traced, assessed, exported and removed", asyn
   await expect(status).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Assess my evidence", exact: true })).toBeDisabled();
 });
+
+test("location cues share one heading and duplicate wording appears once", async ({ page }) => {
+  await page.goto("/#/readiness");
+  await page.getByLabel("Job description", { exact: true }).fill(
+    "Location: Dublin, Ireland.\n\nLocation: Dublin, Ireland.\n\nHybrid work may be available.\n\nWe received a diversity award in Ireland.\n\nSQL is required.",
+  );
+  await page.getByRole("button", { name: "Extract requirements", exact: true }).click();
+  const checklist = page.locator(".listing-conditions");
+  await expect(checklist.getByRole("heading", { name: "Location or attendance", exact: true })).toHaveCount(1);
+  await expect(checklist.getByLabel("Your private checklist: Location or attendance", { exact: true })).toHaveCount(1);
+  await expect(checklist.getByText("Location: Dublin, Ireland.", { exact: true })).toHaveCount(1);
+  await expect(checklist.getByText("Hybrid work may be available.", { exact: true })).toBeHidden();
+  await checklist.getByText("View 1 more source passage", { exact: true }).click();
+  await expect(checklist.getByText("Hybrid work may be available.", { exact: true })).toBeVisible();
+  await expect(checklist.getByText(/diversity award/)).toHaveCount(0);
+});

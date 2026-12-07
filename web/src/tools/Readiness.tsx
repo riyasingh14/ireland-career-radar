@@ -220,8 +220,8 @@ export default function Readiness({
   const priority = actionPlan?.actions[0];
   const priorityRow = result?.rows.find((row: any) => priority?.requirement_ids.includes(row.requirement_id));
   const evidenceTarget = strongestRow || priorityRow || result?.rows[0];
-  const conditionToClarify = conditions.find(condition => conditionResponses[condition.condition_id] === "clarify")
-    || conditions.find(condition => (conditionResponses[condition.condition_id] || "unknown") === "unknown");
+  const conditionToClarify = conditions.find(condition => conditionResponses[condition.category] === "clarify")
+    || conditions.find(condition => (conditionResponses[condition.category] || "unknown") === "unknown");
   const preparation = [
     {
       label: "Draft one CV bullet",
@@ -429,7 +429,7 @@ export default function Readiness({
         </p>
       )}
       {extracted && <ListingConditions conditions={conditions} responses={conditionResponses}
-        onChange={(id, value) => setConditionResponses({ ...conditionResponses, [id]: value })} />}
+        onChange={(category, value) => setConditionResponses({ ...conditionResponses, [category]: value })} />}
       {extracted && (
         <article className="panel">
           <p className="eyebrow">STEP 02</p>

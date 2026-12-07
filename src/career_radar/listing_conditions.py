@@ -8,7 +8,13 @@ import re
 _CUES = {
     "degree": re.compile(r"\b(?:degree|bachelor(?:['’]?s)?|master(?:['’]?s)?|PhD|doctorate|qualification|minimum grade|GPA)\b", re.I),
     "experience": re.compile(r"\b(?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:[-–]\s*\d+\s*)?\+?\s*years?\b.{0,35}\bexperience|experience\b.{0,35}\b\d+\s*\+?\s*years?)", re.I),
-    "location": re.compile(r"\blocation\s*:|\b(?:based in|located in|relocat\w*|on[- ]site|hybrid|remote|Dublin|Cork|Ireland)\b", re.I),
+    "location": re.compile(
+        r"\b(?:location(?:/office policy)?|office policy)\s*:|"
+        r"\b(?:based in|located in|relocat\w*|on[- ]site|office[- ]centric|hybrid|remote)\b|"
+        r"\b(?:(?:Dublin|Cork) office|(?:work|office) in (?:Dublin|Cork|Ireland))\b|"
+        r"^(?:[-•*]\s*)?(?:Dublin(?:\s+\d+)?|Cork)(?:,\s*Ireland)?\.?$|^Ireland\.?$",
+        re.I,
+    ),
     "work_eligibility": re.compile(r"\b(?:right to work|authori[sz](?:ed|ation) to work|work (?:permit|visa|authori[sz]ation|eligibility)|visa sponsorship|sponsor(?:ship)?\b.{0,25}\bvisa|citizenship|U\.?S\.? citizens?|citizens or nationals)\b", re.I),
 }
 

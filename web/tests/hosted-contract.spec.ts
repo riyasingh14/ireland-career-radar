@@ -52,6 +52,8 @@ test("release readiness flow maps client-service evidence to the job wording", a
   const input = (name: string) => page.getByLabel(name, { exact: true });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await input("Job description").fill([
+    "Location: Dublin, Ireland.",
+    "",
     "Key accountabilities:",
     "Deliver a seamless customer experience.",
     "Follow all queries through to completion.",
@@ -64,6 +66,11 @@ test("release readiness flow maps client-service evidence to the job wording", a
     "Communication.",
   ].join("\n"));
   await button("Extract requirements").click();
+  const checklist = page.locator(".listing-conditions");
+  await expect(checklist.getByRole("heading", { name: "Location or attendance", exact: true })).toHaveCount(1);
+  await expect(input("Your private checklist: Location or attendance")).toHaveCount(1);
+  await checklist.getByText("View 1 more source passage", { exact: true }).click();
+  await expect(checklist.getByText(/Hybrid work is subject to business requirements/)).toBeVisible();
   await expect(input("Confirm classification for Communication").first()).toHaveValue("required");
   await expect(page.getByRole("heading", { name: "Communication", exact: true })).toHaveCount(1);
   await expect(input("Confirm classification for Operational risk awareness")).toHaveValue("required");
