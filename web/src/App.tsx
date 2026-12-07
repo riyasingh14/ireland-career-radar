@@ -465,7 +465,7 @@ export default function App() {
               ) : route === "readiness" ? (
                 <Readiness bootstrap={bootstrap} incoming={descriptionTransfer?.destination === "readiness" ? descriptionTransfer : null} onConsume={consumeTransfer} />
               ) : route === "mobility" ? (
-                <Mobility bootstrap={bootstrap} />
+                <Mobility bootstrap={bootstrap} onUseDescription={useMarketDescription} />
               ) : (
                 <Diagnostic bootstrap={bootstrap} incoming={descriptionTransfer?.destination === "diagnostic" ? descriptionTransfer : null}
                   onConsume={consumeTransfer} onAssessRole={assessDescription} />

@@ -1,11 +1,20 @@
 import { useState } from "react";
 import { ArrowUpRight, Route } from "lucide-react";
 import type { Bootstrap } from "../lib/api";
+import type { DescriptionDestination, MarketListing } from "../lib/descriptionJourney";
 
-type Posting = { canonical_url: string; title: string; employer_name: string; role_name: string };
+type Posting = {
+  canonical_url: string;
+  title: string;
+  employer_name: string;
+  role_name: string;
+  location_text?: string;
+  description_text?: string;
+};
 type Evidence = { canonical_url: string; skill_id: string; skill_name: string; source_phrase: string };
 type Skill = { name: string; sources: Map<string, Evidence & { posting: Posting }> };
 type Role = { name: string; postings: Posting[]; employers: Set<string>; skills: Map<string, Skill> };
+type UseDescription = (destination: DescriptionDestination, text: string, listing: MarketListing) => void;
 
 const minimumPostings = 3;
 const minimumEmployers = 2;
@@ -123,12 +132,40 @@ function SkillEvidence({ skill, target, fromSkill, current, otherTarget }: {
   </li>;
 }
 
-function MoveCard({ current, target, alternative }: { current: Role; target: Role; alternative: Role }) {
+function NextPathAction({ target, skill, onUseDescription }: {
+  target: Role; skill?: Skill; onUseDescription: UseDescription;
+}) {
+  const source = skill?.sources.values().next().value;
+  const posting = source?.posting || target.postings[0];
+  const description = posting.description_text?.trim() || "";
+  const listing = {
+    title: posting.title, employer: posting.employer_name, location: posting.location_text || "",
+    role: target.name, url: posting.canonical_url,
+  };
+  return <section className="description-source" aria-label={`Next action for ${target.name}`}>
+    <h4>Next action</h4>
+    <p>{skill && source
+      ? <>Check how you could demonstrate <strong>{skill.name}</strong>. This posting mentions <q>{source.source_phrase}</q>.</>
+      : "Review this posting and pick one requirement you could demonstrate."}</p>
+    <div className="action-row">
+      <a className="text-link" href={listing.url} target="_blank" rel="noreferrer">
+        {listing.title} · {listing.employer} <ArrowUpRight size={12} aria-hidden="true" />
+      </a>
+      {description && description.length <= 30000 && <button className="button-secondary"
+        onClick={() => onUseDescription("readiness", description, listing)}>Open in Readiness Studio</button>}
+    </div>
+  </section>;
+}
+
+function MoveCard({ current, target, alternative, onUseDescription }: {
+  current: Role; target: Role; alternative: Role; onUseDescription: UseDescription;
+}) {
   if (!canCompare(current) || !canCompare(target)) {
     return <article className="panel" aria-label={`Move to ${target.name}`}>
       <h3>{target.name}</h3>
       <p className="caption">{postingCount(target)}</p>
       <p>Too little reviewed evidence to compare {current.name} and {target.name}.</p>
+      <NextPathAction target={target} onUseDescription={onUseDescription} />
       <RoleSources role={target} />
     </article>;
   }
@@ -148,6 +185,7 @@ function MoveCard({ current, target, alternative }: { current: Role; target: Rol
   return <article className="panel" aria-label={`Move to ${target.name}`}>
     <h3>{target.name}</h3>
     <p className="caption">{postingCount(target)}</p>
+    <NextPathAction target={target} skill={(targetOnly[0] || shared[0])?.[1]} onUseDescription={onUseDescription} />
     {groups.map(group => <section key={group.label}>
       <h4>{group.label}</h4>
       {group.skills.length ? <>
@@ -161,7 +199,9 @@ function MoveCard({ current, target, alternative }: { current: Role; target: Rol
   </article>;
 }
 
-export default function Mobility({ bootstrap }: { bootstrap: Bootstrap | null }) {
+export default function Mobility({ bootstrap, onUseDescription }: {
+  bootstrap: Bootstrap | null; onUseDescription: UseDescription;
+}) {
   const [choices, setChoices] = useState(["", "", ""]);
   const reviewed = bootstrap?.data_mode === "reviewed-sample" && bootstrap.release;
   const roles = reviewed ? reviewedRoles(bootstrap.snapshot.postings, bootstrap.snapshot.evidence) : [];
@@ -221,8 +261,8 @@ export default function Mobility({ bootstrap }: { bootstrap: Bootstrap | null })
           </details>
         </section>
         <div className="grid-two">
-          <MoveCard current={current} target={first} alternative={second} />
-          <MoveCard current={current} target={second} alternative={first} />
+          <MoveCard current={current} target={first} alternative={second} onUseDescription={onUseDescription} />
+          <MoveCard current={current} target={second} alternative={first} onUseDescription={onUseDescription} />
         </div>
       </>}
     </section>

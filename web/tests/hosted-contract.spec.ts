@@ -91,7 +91,7 @@ test("release readiness flow maps client-service evidence to the job wording", a
   await expect(comparison.getByText(/0 of 4 requirements covered/)).toBeVisible();
 });
 
-test("reviewed Mobility sample updates employer breadth when Intercom is excluded", async ({ page, request }) => {
+test("reviewed Mobility moves show employer breadth and carry a source posting into Readiness", async ({ page, request }) => {
   const response = await request.get("/api/index?action=health");
   expect(response.ok()).toBe(true);
   const health = await response.json();
@@ -112,4 +112,24 @@ test("reviewed Mobility sample updates employer breadth when Intercom is exclude
   await expect(evidence.getByRole("link")).toContainText("Toast");
   await exclude.uncheck();
   await expect(evidence.getByRole("link")).toHaveCount(3);
+
+  const firstAction = card.getByRole("region", { name: "Next action for Product Manager", exact: true });
+  const secondAction = page.getByRole("region", { name: "Next action for DevOps / SRE", exact: true });
+  await expect(firstAction.getByRole("link")).toHaveAttribute("href", /^https:\/\//);
+  await expect(secondAction.getByRole("link")).toHaveAttribute("href", /^https:\/\//);
+  await page.getByLabel("Second target role", { exact: true }).selectOption("Data Analyst");
+  const analyst = page.getByRole("region", { name: "Next action for Data Analyst", exact: true });
+  await expect(analyst).toContainText("Review this posting");
+  await expect(analyst.getByRole("link")).toHaveAttribute("href", /8241324/);
+
+  const url = await firstAction.getByRole("link").getAttribute("href");
+  const bootstrap = await (await request.get("/api/index?action=bootstrap")).json();
+  const listing = bootstrap.snapshot.postings.find((posting: { canonical_url: string }) => posting.canonical_url === url);
+  expect(listing?.description_text).toBeTruthy();
+  await firstAction.getByRole("button", { name: "Open in Readiness Studio", exact: true }).click();
+  await expect(page.getByLabel("Job description", { exact: true })).toHaveValue(listing.description_text.trim());
+  await expect(page.getByRole("note", { name: "Market listing source" }).getByRole("link")).toHaveAttribute("href", url!);
+  await expect(page).toHaveURL(/#\/readiness$/);
+  await page.reload();
+  await expect(page.getByLabel("Job description", { exact: true })).toHaveValue("");
 });
