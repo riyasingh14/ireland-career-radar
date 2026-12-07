@@ -20,7 +20,7 @@ from career_radar.mobility_cohorts import validate_filters, select_cohort, guard
 from career_radar.listing_conditions import extract_listing_conditions
 from career_radar.normalise import load_taxonomy
 from career_radar.readiness import assess_readiness, export_analysis, hypothetical_readiness
-from career_radar.requirements_model import MAX_REQUIREMENTS, extract_requirements
+from career_radar.requirements_model import MAX_REQUIREMENTS, extract_requirements, requirement_taxonomy
 from career_radar.description_samples import load_description_samples
 from career_radar.public_data import public_dataset
 
@@ -72,7 +72,7 @@ def _text(value, name, maximum=30000, required=False):
 def _manual_requirements(text, items, extracted):
     if not isinstance(items, list) or len(items) > min(20, MAX_REQUIREMENTS - len(extracted)):
         raise ValueError('Too many manually added requirements.')
-    names = {skill.skill_name.casefold(): skill.skill_id for skill in taxonomy()}
+    names = {skill.skill_name.casefold(): skill.skill_id for skill in requirement_taxonomy(taxonomy())}
     seen = {row['skill_id'] for row in extracted}
     rows = []
     for item in items:

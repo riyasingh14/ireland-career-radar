@@ -16,7 +16,7 @@ import re
 import tempfile
 
 from career_radar.normalise import ROLE_RULES, TAXONOMY_VERSION, classify_role, load_taxonomy
-from career_radar.requirements_model import EXTRACTION_VERSION, MAX_REQUIREMENTS, extract_requirements
+from career_radar.requirements_model import EXTRACTION_VERSION, MAX_REQUIREMENTS, extract_requirements, requirement_taxonomy
 
 SCHEMA = "requirement-gold-v1"
 REPORT_SCHEMA = "requirement-evaluation-v1"
@@ -57,7 +57,7 @@ def _identity(source_id, title, role, text_hash):
 
 
 def _taxonomy():
-    return load_taxonomy(ROOT / "data/reference/skills.csv")
+    return requirement_taxonomy(load_taxonomy(ROOT / "data/reference/skills.csv"))
 
 
 def _exact_fields(value, fields, name):

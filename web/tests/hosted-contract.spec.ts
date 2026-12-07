@@ -46,3 +46,40 @@ test("release navigation opens all four tools without browser failures", async (
   }
   expect(errors).toEqual([]);
 });
+
+test("release readiness flow maps client-service evidence to the job wording", async ({ page }) => {
+  await page.goto("/#/readiness");
+  const input = (name: string) => page.getByLabel(name, { exact: true });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await input("Job description").fill([
+    "Key accountabilities:",
+    "Deliver a seamless customer experience.",
+    "Follow all queries through to completion.",
+    "What you will bring:",
+    "Excellent communication and listening skills.",
+    "An awareness of operational risk.",
+    "Why work for us:",
+    "Hybrid work is subject to business requirements.",
+    "Key Capabilities",
+    "Communication.",
+  ].join("\n"));
+  await button("Extract requirements").click();
+  await expect(input("Confirm classification for Communication").first()).toHaveValue("required");
+  await expect(page.getByRole("heading", { name: "Communication", exact: true })).toHaveCount(1);
+  await expect(input("Confirm classification for Operational risk awareness")).toHaveValue("required");
+  await expect(input("Confirm classification for Customer analytics")).toHaveCount(0);
+  await expect(input("Confirm classification for Requirements gathering")).toHaveCount(0);
+  await input("Confirm classification for Client query ownership").selectOption("required");
+  await input("Evidence status for Client query ownership").selectOption("supported");
+  await input("Evidence note for Client query ownership").fill("Test evidence: tracked a query from receipt to closure.");
+  await button("Use this evidence in comparison").click();
+  const comparison = page.getByRole("region", { name: "Compare your work examples" });
+  await expect(comparison.getByText("Follow all queries through to completion.", { exact: true })).toBeVisible();
+  await input("New work example name").fill("Test request tracker");
+  await button("Create and link example").click();
+  await button("Assess my evidence").click();
+  await expect(page.getByRole("region", { name: "Your application brief" })).toContainText("Client query ownership");
+  await expect(comparison.getByText(/1 of 4 requirements covered.*3 still need evidence/)).toBeVisible();
+  await comparison.getByRole("checkbox", { name: "Include example 1 in comparison" }).uncheck();
+  await expect(comparison.getByText(/0 of 4 requirements covered/)).toBeVisible();
+});

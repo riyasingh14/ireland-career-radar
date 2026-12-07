@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import replace
 
 from career_radar.normalise import Skill
 
-EXTRACTION_VERSION = "requirements-v3-section-headings"
+EXTRACTION_VERSION = "requirements-v6-client-services"
 MAX_REQUIREMENTS = 200
 MAX_CONTEXT_CHARS = 600
 
@@ -25,12 +26,43 @@ _REQUIREMENT_HEADING = re.compile(
     r"(?:essential|required|preferred|desirable)(?: (?:skills|experience|qualifications))?)",
     re.I,
 )
+_CAPABILITY_HEADING = re.compile(r"what (?:you will|you'll) bring|key capabilities", re.I)
+_NON_ROLE_HEADING = re.compile(
+    r"(?:our |employee |company )?benefits|compensation and benefits|"
+    r"what we offer|our offer|why work (?:for|with) .+|"
+    r"(?:location/)?office policy|hybrid working policy|"
+    r"equal opportunit(?:y|ies)(?: statement)?|disclaimer",
+    re.I,
+)
 _OTHER_HEADING = re.compile(
-    r"benefits|about us|about the company|(?:key )?responsibilities|duties|"
-    r"what we offer|our offer|the role|role purpose|programme scope|about you|"
+    r"about us|about the company|(?:key )?responsibilities|duties|"
+    r"(?:what is )?the role|role purpose|programme scope|about you|"
+    r"(?:key )?accountabilities|skills|qualifications|experience|"
     r"company overview|compensation|salary|how to apply",
     re.I,
 )
+_CLIENT_SERVICE_SKILLS = (
+    Skill("client_query_ownership", "Client query ownership", "Client Services", (
+        "client query ownership", "customer query ownership", "follow all queries through to completion",
+        "own customer queries through to resolution", "manage client queries from receipt to resolution",
+    )),
+    Skill("operational_risk_awareness", "Operational risk awareness", "Governance", (
+        "operational risk awareness", "operational risk",
+    )),
+)
+
+
+def requirement_taxonomy(skills: list[Skill]) -> list[Skill]:
+    """Keep the JD vocabulary separate from the published market taxonomy."""
+    ids = {skill.skill_id for skill in skills}
+    return [
+        replace(skill, aliases=tuple(dict.fromkeys(
+            [alias for alias in skill.aliases if alias.casefold() not in {"customer experience", "cx"}]
+            + ["customer experience analytics", "cx analytics"]
+        )))
+        if skill.skill_id == "customer_analytics" else skill
+        for skill in skills
+    ] + [skill for skill in _CLIENT_SERVICE_SKILLS if skill.skill_id not in ids]
 
 
 def _kind(context: str) -> str:
@@ -54,8 +86,10 @@ def extract_requirements(text: str, taxonomy: list[Skill]) -> list[dict]:
     This is a rule baseline, not a language understanding or eligibility model.
     """
     text = text or ""
+    taxonomy = requirement_taxonomy(taxonomy)
     results = []
     heading_kind = "uncertain"
+    outside_role = False
     for sentence in re.finditer(r"[^\n]+?(?:[.!?](?=\s|$)|(?=\n|$))", text):
         source = sentence.group()
         stripped = source.strip()
@@ -63,12 +97,24 @@ def extract_requirements(text: str, taxonomy: list[Skill]) -> list[dict]:
             markdown_heading = bool(re.match(r"#{1,6}\s+", stripped))
             heading = re.sub(r"^#{1,6}\s+", "", stripped)
             heading = heading.rstrip(":").strip().removeprefix("**").removesuffix("**").rstrip(":").strip()
+            if _CAPABILITY_HEADING.fullmatch(heading):
+                heading_kind = "required"
+                outside_role = False
+                continue
             if _REQUIREMENT_HEADING.fullmatch(heading):
                 heading_kind = _kind(heading)
+                outside_role = False
+                continue
+            if _NON_ROLE_HEADING.fullmatch(heading):
+                heading_kind = "uncertain"
+                outside_role = True
                 continue
             if markdown_heading or _OTHER_HEADING.fullmatch(heading):
                 heading_kind = "uncertain"
+                outside_role = False
                 continue
+        if outside_role:
+            continue
         if stripped.endswith(":"):
             heading_kind = "uncertain"
         # Commas/semicolons and contrast words delimit independent assertions.

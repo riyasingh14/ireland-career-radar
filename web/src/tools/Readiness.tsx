@@ -6,6 +6,7 @@ import { api, Bootstrap, downloadJSON, format, DescriptionSample } from "../lib/
 import DescriptionLibrary, { descriptionProvenance, MarketListingSource } from "../components/DescriptionLibrary";
 import ListingConditions, { ListingCondition } from "../components/ListingConditions";
 import EvidencePlanner, { ActionPlan, EvidenceAction, EvidenceBreakdown } from "../components/EvidencePlanner";
+import EvidenceCoverage, { type EvidenceReuse } from "../components/EvidenceCoverage";
 type Entry = { status: string; note: string; provenance?: string };
 type ManualRequirement = { name: string; quote: string; kind: string };
 const emptyManualRequirement: ManualRequirement = { name: "", quote: "", kind: "required" };
@@ -70,6 +71,8 @@ export default function Readiness({
   const request = useRef<AbortController | null>(null);
   const [manualRequirements, setManualRequirements] = useState<ManualRequirement[]>([]);
   const [manualDraft, setManualDraft] = useState(emptyManualRequirement);
+  const [coverageStarted, setCoverageStarted] = useState(false);
+  const [reuse, setReuse] = useState<EvidenceReuse | null>(null);
   const whatIf = useRef<HTMLDetailsElement>(null);
   useEffect(() => () => request.current?.abort(), []);
   const [reference, setReference] = useState<DescriptionSample | null>(incoming?.reference || null);
@@ -78,6 +81,8 @@ export default function Readiness({
   const [fromDiagnostic, setFromDiagnostic] = useState(Boolean(incoming && !incoming.marketListing));
   useEffect(() => { if (incoming) onConsume(incoming.id); }, [incoming, onConsume]);
   const invalidate = () => {
+    setCoverageStarted(false);
+    setReuse(null);
     setManualRequirements([]);
     setManualDraft(emptyManualRequirement);
     setRequirements([]);
@@ -193,7 +198,10 @@ export default function Readiness({
   };
   const reviewAction = (action: EvidenceAction) => {
     const row = result.rows.find((r: any) => action.requirement_ids.includes(r.requirement_id) && r.status === "unknown");
-    document.getElementById("evidence-status-" + (row?.requirement_id || action.requirement_ids[0]))?.focus();
+    const field = document.getElementById("evidence-status-" + (row?.requirement_id || action.requirement_ids[0]));
+    const moreMentions = field?.closest("details");
+    if (moreMentions) moreMentions.open = true;
+    field?.focus();
   };
   const exploreAction = (action: EvidenceAction) => {
     const row = result.rows.find((r: any) => action.requirement_ids.includes(r.requirement_id) && r.status !== "supported");
@@ -249,6 +257,105 @@ export default function Readiness({
     (r: any) => r.weight && r.status !== "supported" &&
       result.skill_summary.some((s: any) => s.requirement_ids.includes(r.requirement_id)),
   );
+  const renderRequirement = (r: any) => {
+    const entry = entries[r.requirement_id];
+    const kind = kinds[r.requirement_id] ?? r.requirement_type;
+    const note = entry?.note.trim();
+    const canReuse = note && (entry.status === "supported" || entry.status === "partial")
+      && (kind === "required" || kind === "preferred");
+    return (
+      <div key={r.requirement_id} className="requirement-mention">
+        <div className="requirement-head">
+          <span className="badge">{r.classification_provenance === "user-added" ? "USER-ADDED" : kinds[r.requirement_id] == null ? "RULE-EXTRACTED" : "USER-CONFIRMED"}: {kinds[r.requirement_id] ?? r.requirement_type}</span>
+        </div>
+        <blockquote>{r.source_text}</blockquote>
+        <p className="caption">Exact matched phrase: <q>{r.source_phrase}</q> · Unicode character span [{r.start}:{r.end}].
+          {r.context_truncated && <> Context excerpt [{r.context_start}:{r.context_end}] is truncated; review the complete description above.</>}
+        </p>
+        {r.classification_provenance === "user-added" && (
+          <button className="button-small" disabled={busy} onClick={() => removeManualRequirement(r)}>
+            Remove {r.skill_name}
+          </button>
+        )}
+        <div className="grid-two">
+          <label className="field">
+            Confirm classification for {r.skill_name}
+            <select
+              aria-label={"Confirm classification for " + r.skill_name}
+              value={kinds[r.requirement_id] ?? r.requirement_type}
+              disabled={busy}
+              onChange={(e) => {
+                setKinds({
+                  ...kinds,
+                  [r.requirement_id]: e.target.value,
+                });
+                setResult(null);
+                setScenario(null);
+                setReport(null);
+                setActionPlan(null);
+              }}
+            >
+              {["required", "preferred", "uncertain", "negated"].map(
+                (k) => (
+                  <option key={k}>{k}</option>
+                ),
+              )}
+            </select>
+          </label>
+          <label className="field">
+            Evidence status for {r.skill_name}
+            <select
+              id={"evidence-status-" + r.requirement_id}
+              aria-label={"Evidence status for " + r.skill_name}
+              value={entries[r.requirement_id]?.status || "unknown"}
+              disabled={busy}
+              onChange={(e) =>
+                update(r.requirement_id, "status", e.target.value)
+              }
+            >
+              {["unknown", "supported", "partial", "missing"].map(
+                (k) => (
+                  <option key={k}>{k}</option>
+                ),
+              )}
+            </select>
+          </label>
+        </div>
+        <label className="field">
+          Evidence provenance for {r.skill_name}
+          <select aria-label={"Evidence provenance for " + r.skill_name}
+            value={entries[r.requirement_id]?.provenance || "self_declared"} disabled={busy}
+            onChange={(e) => update(r.requirement_id, "provenance", e.target.value)}>
+            {Object.entries(provenanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <p className="caption">All provenance is self-reported. Project-linked or coursework-linked describes your note’s basis;
+          it does not verify a link, completion, assessment or proficiency.</p>
+        <label className="field">
+          Evidence note for {r.skill_name}
+          <input
+            maxLength={500}
+            value={entries[r.requirement_id]?.note || ""}
+            disabled={busy}
+            onChange={(e) =>
+              update(r.requirement_id, "note", e.target.value)
+            }
+            placeholder="A specific project, assessed activity or experience — no personal identifiers."
+          />
+        </label>
+        {canReuse && <button className="button-small" disabled={busy} onClick={() => {
+          setCoverageStarted(true);
+          setReuse({ requirementId: r.requirement_id, note });
+        }}>Use this evidence in comparison</button>}
+      </div>
+    );
+  };
+  const requirementsBySkill = new Map<string, typeof requirements>();
+  for (const requirement of requirements) {
+    const group = requirementsBySkill.get(requirement.skill_id);
+    if (group) group.push(requirement);
+    else requirementsBySkill.set(requirement.skill_id, [requirement]);
+  }
   return (
     <section className="tool-page">
       <div className="tool-header">
@@ -328,94 +435,25 @@ export default function Readiness({
           <p className="eyebrow">STEP 02</p>
           <h2>Review the requirement. Add your evidence.</h2>
           <p>
+            Expand additional source mentions when the same skill needs different evidence.
             Correct the rule’s classification where necessary. Supported or
             partial claims need a concrete coursework, project or experience
             note. These are self-reported, not independently verified.
           </p>
           <div className="requirement-list">
-            {requirements.map((r: any) => (
-              <div className="requirement-card" key={r.requirement_id}>
-                <div className="requirement-head">
-                  <h3>{r.skill_name}</h3>
-                  <span className="badge">{r.classification_provenance === "user-added" ? "USER-ADDED" : kinds[r.requirement_id] == null ? "RULE-EXTRACTED" : "USER-CONFIRMED"}: {kinds[r.requirement_id] ?? r.requirement_type}</span>
-                </div>
-                <blockquote>{r.source_text}</blockquote>
-                <p className="caption">Exact matched phrase: <q>{r.source_phrase}</q> · Unicode character span [{r.start}:{r.end}].
-                  {r.context_truncated && <> Context excerpt [{r.context_start}:{r.context_end}] is truncated; review the complete description above.</>}
-                </p>
-                {r.classification_provenance === "user-added" && (
-                  <button className="button-small" disabled={busy} onClick={() => removeManualRequirement(r)}>
-                    Remove {r.skill_name}
-                  </button>
-                )}
-                <div className="grid-two">
-                  <label className="field">
-                    Confirm classification for {r.skill_name}
-                    <select
-                      aria-label={"Confirm classification for " + r.skill_name}
-                      value={kinds[r.requirement_id] ?? r.requirement_type}
-                      disabled={busy}
-                      onChange={(e) => {
-                        setKinds({
-                          ...kinds,
-                          [r.requirement_id]: e.target.value,
-                        });
-                        setResult(null);
-                        setScenario(null);
-                        setReport(null);
-                        setActionPlan(null);
-                      }}
-                    >
-                      {["required", "preferred", "uncertain", "negated"].map(
-                        (k) => (
-                          <option key={k}>{k}</option>
-                        ),
-                      )}
-                    </select>
-                  </label>
-                  <label className="field">
-                    Evidence status for {r.skill_name}
-                    <select
-                      id={"evidence-status-" + r.requirement_id}
-                      aria-label={"Evidence status for " + r.skill_name}
-                      value={entries[r.requirement_id]?.status || "unknown"}
-                      disabled={busy}
-                      onChange={(e) =>
-                        update(r.requirement_id, "status", e.target.value)
-                      }
-                    >
-                      {["unknown", "supported", "partial", "missing"].map(
-                        (k) => (
-                          <option key={k}>{k}</option>
-                        ),
-                      )}
-                    </select>
-                  </label>
-                </div>
-                <label className="field">
-                  Evidence provenance for {r.skill_name}
-                  <select aria-label={"Evidence provenance for " + r.skill_name}
-                    value={entries[r.requirement_id]?.provenance || "self_declared"} disabled={busy}
-                    onChange={(e) => update(r.requirement_id, "provenance", e.target.value)}>
-                    {Object.entries(provenanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </label>
-                <p className="caption">All provenance is self-reported. Project-linked or coursework-linked describes your note’s basis;
-                  it does not verify a link, completion, assessment or proficiency.</p>
-                <label className="field">
-                  Evidence note for {r.skill_name}
-                  <input
-                    maxLength={500}
-                    value={entries[r.requirement_id]?.note || ""}
-                    disabled={busy}
-                    onChange={(e) =>
-                      update(r.requirement_id, "note", e.target.value)
-                    }
-                    placeholder="A specific project, assessed activity or experience — no personal identifiers."
-                  />
-                </label>
-              </div>
-            ))}
+            {[...requirementsBySkill.values()].map(group => {
+              const primary = group.find(r => r.requirement_type === "required")
+                || group.find(r => r.requirement_type === "preferred") || group[0];
+              const otherMentions = group.filter(r => r.requirement_id !== primary.requirement_id);
+              return <article className="requirement-card" key={primary.skill_id}>
+                <h3>{primary.skill_name}</h3>
+                {renderRequirement(primary)}
+                {otherMentions.length > 0 && <details className="requirement-mentions">
+                  <summary>View {otherMentions.length} more source {otherMentions.length === 1 ? "mention" : "mentions"} for {primary.skill_name}</summary>
+                  {otherMentions.map(renderRequirement)}
+                </details>}
+              </article>;
+            })}
           </div>
           <details>
             <summary>Add a missing requirement</summary>
@@ -464,7 +502,6 @@ export default function Readiness({
         </p>
       )}
       {result && (
-        <>
           <section className="panel" aria-labelledby="application-brief">
             <h2 id="application-brief">Your application brief</h2>
             <dl className="definition-list application-brief">
@@ -488,8 +525,15 @@ export default function Readiness({
               </div>
             </dl>
           </section>
-          <section className="panel" aria-labelledby="prepare-application">
-            <h2 id="prepare-application">Prepare this application</h2>
+      )}
+      {extracted && <div hidden={!result && !coverageStarted}>
+        <EvidenceCoverage requirements={requirements} classifications={kinds} reuse={reuse}
+          onDismissReuse={() => setReuse(null)} />
+      </div>}
+      {result && (
+        <>
+          <details className="panel" aria-labelledby="prepare-application">
+            <summary id="prepare-application">Prepare this application</summary>
             <div className="definition-list application-brief application-checklist">
               {preparation.map(({ label, prompt, source }) => (
                 <div key={label}>
@@ -504,7 +548,7 @@ export default function Readiness({
                 </div>
               ))}
             </div>
-          </section>
+          </details>
           <details className="panel">
             <summary>View score and evidence breakdown</summary>
             <h2>Evidence you can explain.</h2>

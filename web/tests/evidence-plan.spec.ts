@@ -67,6 +67,10 @@ test("repeated requirements choose an unresolved context and preserve conservati
   await page.getByRole("button", { name: "Extract requirements" }).click();
   const statuses = page.getByLabel("Evidence status for SQL", { exact: true });
   await expect(statuses).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "SQL", exact: true })).toHaveCount(1);
+  await expect(statuses.nth(1)).toBeHidden();
+  await page.getByText("View 1 more source mention for SQL", { exact: true }).click();
+  await expect(statuses.nth(1)).toBeVisible();
   await statuses.nth(0).selectOption("supported");
   await page.getByLabel("Evidence note for SQL", { exact: true }).nth(0).fill("Tested SQL analysis");
   await statuses.nth(1).selectOption("missing");

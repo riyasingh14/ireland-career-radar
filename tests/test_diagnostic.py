@@ -45,7 +45,7 @@ class RequirementTests(unittest.TestCase):
             self.assertIn(row["source_phrase"], row["source_text"])
 
     def test_plain_section_headings_end_required_scope(self):
-        for heading in ("Benefits", "About us", "Responsibilities", "What we offer:"):
+        for heading in ("About us", "Responsibilities"):
             text = f"Required skills:\nSQL\n{heading}\nPython training provided."
             self.assertEqual(self.kinds(text), {"sql": "required", "python": "uncertain"})
 
@@ -63,6 +63,50 @@ class RequirementTests(unittest.TestCase):
     def test_contextual_examples_are_not_mandatory(self):
         rows = extract_requirements('Examples such as SQL are required reading.', self.taxonomy)
         self.assertEqual(rows[0]["requirement_type"], "uncertain")
+
+    def test_candidate_capability_headings_apply_until_the_next_section(self):
+        text = (
+            "**What you Will Bring:**\n- Excellent communication and listening skills.\n"
+            "- Python is optional.\n**Why Work for AIB:**\n"
+            "Hybrid work is subject to business requirements.\n- SQL training.\n"
+            "**Key Capabilities**\n- **Communication**\n"
+            "**Disclaimer:**\n- Excel is used in this document."
+        )
+        rows = extract_requirements(text, self.taxonomy)
+        self.assertEqual(
+            [(row["skill_id"], row["requirement_type"]) for row in rows],
+            [("communication", "required"), ("python", "preferred"), ("communication", "required")],
+        )
+
+    def test_benefits_and_office_policy_leave_role_sections_available(self):
+        text = (
+            "Benefits\nPython training provided.\n"
+            "Responsibilities\nDocument business requirements.\n"
+            "Office policy:\nHybrid work depends on business requirements.\n"
+            "Preferred skills\nExcel."
+        )
+        self.assertEqual(self.kinds(text), {
+            "requirements_gathering": "required", "excel": "preferred",
+        })
+
+    def test_client_service_requirements_are_separate_from_customer_analytics(self):
+        text = (
+            "Key accountabilities:\nDeliver a seamless customer experience.\n"
+            "Follow all queries through to completion.\n"
+            "What you will bring\nAn awareness of operational risk.\n"
+            "Desirable Experience\nCustomer experience analytics."
+        )
+        rows = extract_requirements(text, self.taxonomy)
+        self.assertEqual(
+            [(row["skill_id"], row["requirement_type"], row["source_phrase"]) for row in rows],
+            [
+                ("client_query_ownership", "uncertain", "Follow all queries through to completion"),
+                ("operational_risk_awareness", "required", "operational risk"),
+                ("customer_analytics", "preferred", "Customer experience analytics"),
+            ],
+        )
+        for row in rows:
+            self.assertEqual(text[row["start"]:row["end"]], row["source_phrase"])
 
     def test_every_finding_has_span_or_absent_field(self):
         text = "Junior analyst. 5 years required. Salary €50000. SQL required; Python preferred."

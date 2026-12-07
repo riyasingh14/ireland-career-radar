@@ -34,7 +34,8 @@ test("provenance and listing conditions stay outside skill scoring, scenario ret
   await expect(brief).toContainText("Python");
   await expect(brief).toContainText("SQL");
   await expect(brief).toContainText("Next action");
-  const preparation = page.getByRole("region", { name: "Prepare this application" });
+  await page.getByText("Prepare this application", { exact: true }).click();
+  const preparation = page.locator('details[aria-labelledby="prepare-application"]');
   await expect(preparation).toContainText("Use your Python evidence");
   await preparation.getByRole("checkbox", { name: "Draft one CV bullet" }).check();
   await expect(preparation.getByRole("checkbox", { name: "Draft one CV bullet" })).toBeChecked();
