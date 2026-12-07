@@ -97,11 +97,9 @@ export default function EvidenceCoverage({ requirements, classifications, reuse,
 
   return <section className="panel evidence-coverage" aria-labelledby="evidence-coverage">
     <h2 id="evidence-coverage">Compare your work examples</h2>
-    <p>Add up to three real projects or work examples. Mark the exact requirements each example can demonstrate, then include or exclude examples to compare their coverage.</p>
     {reuse && <div className="requirement-card">
       <h3 ref={reuseHeading} tabIndex={-1}>Reuse an evidence note</h3>
       {reuseTarget ? <>
-        <p>Choose an example only if this note demonstrates the source requirement below.</p>
         <blockquote>{reuseTarget.source_text}</blockquote>
         <p className="reused-evidence-note"><strong>Your evidence note:</strong> {reuse.note}</p>
         <div className="action-row">
@@ -179,7 +177,7 @@ export default function EvidenceCoverage({ requirements, classifications, reuse,
           </table>
         </div>
       </details>
-      <p className="caption">Coverage reflects the links you mark. Examples and links stay in this page and do not change your readiness assessment.</p>
+      <p className="caption">Your links stay on this page and leave your readiness score unchanged.</p>
     </>}
   </section>;
 }

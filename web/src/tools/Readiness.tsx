@@ -7,6 +7,7 @@ import DescriptionLibrary, { descriptionProvenance, MarketListingSource } from "
 import ListingConditions, { ListingCondition } from "../components/ListingConditions";
 import EvidencePlanner, { ActionPlan, EvidenceAction, EvidenceBreakdown } from "../components/EvidencePlanner";
 import EvidenceCoverage, { type EvidenceReuse } from "../components/EvidenceCoverage";
+import { readinessAnalysisText, textDownloadUrl } from "../lib/readinessExport";
 type Entry = { status: string; note: string; provenance?: string };
 type ManualRequirement = { name: string; quote: string; kind: string };
 const emptyManualRequirement: ManualRequirement = { name: "", quote: "", kind: "required" };
@@ -39,8 +40,7 @@ function Summary({ result }: { result: any }) {
       </div>
       {result.alignment_pct == null && (
         <p className="notice">
-          The index needs confirmed requirements and at least 80%
-          assessed-weight coverage. Unknown is not failure.
+          Score available at 80% assessed-weight coverage.
         </p>
       )}
     </>
@@ -226,30 +226,30 @@ export default function Readiness({
     {
       label: "Draft one CV bullet",
       prompt: strongestRow
-        ? `Use your ${strongestRow.skill_name} evidence to describe what you did and the result you can substantiate.`
+        ? `Use your ${strongestRow.skill_name} evidence. State your action and result.`
         : evidenceTarget
-          ? `Find an example from your work, projects, or coursework that demonstrates ${evidenceTarget.skill_name}. Use the facts you can substantiate to draft a bullet.`
-          : "Find a requirement in the job description and an example from your own work that addresses it.",
+          ? `Find one real example of ${evidenceTarget.skill_name} for your CV.`
+          : "Pick a requirement and a relevant work example.",
       source: evidenceTarget?.source_text,
     },
     {
       label: "Prepare one interview example",
       prompt: strongestRow
-        ? `For ${strongestRow.skill_name}, prepare a short account of the situation, your own actions, and the outcome you observed.`
+        ? `For ${strongestRow.skill_name}, outline the situation, your action and the result.`
         : evidenceTarget
-          ? `Look for a real instance where you used ${evidenceTarget.skill_name}. Write down the situation, what you did, and what you can say about the outcome.`
-          : "Pick a responsibility from the listing and find a real example you can explain in an interview.",
+          ? `Find an example of ${evidenceTarget.skill_name}. Outline the situation, action and result.`
+          : "Pick a responsibility you can illustrate with a real example.",
       source: evidenceTarget?.source_text,
     },
     {
       label: "Prepare one question to clarify",
       prompt: conditionToClarify
-        ? "Ask the recruiter how they interpret the condition below and what evidence or alternatives they accept."
+        ? "Ask the recruiter what evidence or alternatives they accept."
         : priorityRow
-          ? `Ask what an example of ${priorityRow.skill_name} at the level expected for this role would look like.`
+          ? `Ask what level of ${priorityRow.skill_name} the role needs.`
           : evidenceTarget
             ? `Ask how ${evidenceTarget.skill_name} is used in the role day to day.`
-            : "Identify a point in the job description you would like the recruiter to clarify.",
+            : "Pick one point in the job ad to clarify.",
       source: conditionToClarify?.source_text || priorityRow?.source_text || evidenceTarget?.source_text,
     },
   ];
@@ -268,10 +268,12 @@ export default function Readiness({
         <div className="requirement-head">
           <span className="badge">{r.classification_provenance === "user-added" ? "USER-ADDED" : kinds[r.requirement_id] == null ? "RULE-EXTRACTED" : "USER-CONFIRMED"}: {kinds[r.requirement_id] ?? r.requirement_type}</span>
         </div>
-        <blockquote>{r.source_text}</blockquote>
-        <p className="caption">Exact matched phrase: <q>{r.source_phrase}</q> · Unicode character span [{r.start}:{r.end}].
-          {r.context_truncated && <> Context excerpt [{r.context_start}:{r.context_end}] is truncated; review the complete description above.</>}
-        </p>
+        {r.source_phrase.length <= 120 && <p className="caption"><q>{r.source_phrase}</q></p>}
+        <details>
+          <summary>View job ad wording</summary>
+          <blockquote>{r.source_text}</blockquote>
+          {r.context_truncated && <p className="caption">Excerpt only. See the full ad above.</p>}
+        </details>
         {r.classification_provenance === "user-added" && (
           <button className="button-small" disabled={busy} onClick={() => removeManualRequirement(r)}>
             Remove {r.skill_name}
@@ -279,7 +281,7 @@ export default function Readiness({
         )}
         <div className="grid-two">
           <label className="field">
-            Confirm classification for {r.skill_name}
+            Confirm classification
             <select
               aria-label={"Confirm classification for " + r.skill_name}
               value={kinds[r.requirement_id] ?? r.requirement_type}
@@ -303,7 +305,7 @@ export default function Readiness({
             </select>
           </label>
           <label className="field">
-            Evidence status for {r.skill_name}
+            Evidence status
             <select
               id={"evidence-status-" + r.requirement_id}
               aria-label={"Evidence status for " + r.skill_name}
@@ -322,25 +324,24 @@ export default function Readiness({
           </label>
         </div>
         <label className="field">
-          Evidence provenance for {r.skill_name}
+          Evidence provenance
           <select aria-label={"Evidence provenance for " + r.skill_name}
             value={entries[r.requirement_id]?.provenance || "self_declared"} disabled={busy}
             onChange={(e) => update(r.requirement_id, "provenance", e.target.value)}>
             {Object.entries(provenanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <p className="caption">All provenance is self-reported. Project-linked or coursework-linked describes your note’s basis;
-          it does not verify a link, completion, assessment or proficiency.</p>
         <label className="field">
-          Evidence note for {r.skill_name}
+          Evidence note
           <input
+            aria-label={"Evidence note for " + r.skill_name}
             maxLength={500}
             value={entries[r.requirement_id]?.note || ""}
             disabled={busy}
             onChange={(e) =>
               update(r.requirement_id, "note", e.target.value)
             }
-            placeholder="A specific project, assessed activity or experience — no personal identifiers."
+            placeholder="A project, task or result"
           />
         </label>
         {canReuse && <button className="button-small" disabled={busy} onClick={() => {
@@ -362,22 +363,14 @@ export default function Readiness({
         <div>
           <p className="eyebrow">02 / SELF-REPORTED EVIDENCE</p>
           <h1>Opportunity Readiness Studio</h1>
-          <p className="lede">
-            Make your evidence visible. Keep the unknowns visible, too.
-          </p>
         </div>
         <div className="tool-symbol">
           <Compass size={38} />
         </div>
       </div>
-      <div className="notice">
-        Evidence alignment is not a callback probability. Grades, degree,
-        location and work eligibility are outside this skill index. Check
-        explicit conditions in the original listing.
-      </div>
-      {fromDiagnostic && <div className="journey-received" role="note" aria-label="Description carried from Diagnostic"><div><strong>Continue your role assessment</strong><p>Started from JD Diagnostic. Review the current text, then extract its requirements. Your findings and candidate evidence have not been pre-filled.</p></div><button className="button-small" onClick={clear}>Discard carried description</button></div>}
-      <ToolStatus busy={busy}>Checking requirements and your submitted evidence…</ToolStatus>
-      {marketListing && <MarketListingSource listing={marketListing} />}
+      {fromDiagnostic && <div className="journey-received" role="note" aria-label="Description carried from Diagnostic"><strong>From JD Diagnostic</strong><button className="button-small" onClick={clear}>Discard carried description</button></div>}
+      <ToolStatus busy={busy}>Checking your evidence…</ToolStatus>
+      {marketListing && <MarketListingSource listing={marketListing} compact />}
       <article className="panel">
         <div className="panel-heading">
           <div>
@@ -402,10 +395,10 @@ export default function Readiness({
               if (reference) setReferenceModified(e.target.value !== reference.text);
               invalidate();
             }}
-            placeholder="Paste the description you want to compare. Leave out names and contact details."
+            placeholder="Paste the job ad without names or contact details."
           />
         </label>
-        <DescriptionLibrary samples={bootstrap?.description_samples || []} selected={reference}
+        <DescriptionLibrary samples={bootstrap?.description_samples || []} selected={reference} compact
           modified={referenceModified} disabled={busy} onSelect={(sample) => {
             setFromDiagnostic(false); setText(sample.text); setReference(sample); setReferenceModified(false);
             setMarketListing(undefined);
@@ -433,13 +426,7 @@ export default function Readiness({
       {extracted && (
         <article className="panel">
           <p className="eyebrow">STEP 02</p>
-          <h2>Review the requirement. Add your evidence.</h2>
-          <p>
-            Expand additional source mentions when the same skill needs different evidence.
-            Correct the rule’s classification where necessary. Supported or
-            partial claims need a concrete coursework, project or experience
-            note. These are self-reported, not independently verified.
-          </p>
+          <h2>Review requirements and add evidence</h2>
           <div className="requirement-list">
             {[...requirementsBySkill.values()].map(group => {
               const primary = group.find(r => r.requirement_type === "required")
@@ -474,18 +461,12 @@ export default function Readiness({
               <textarea aria-label="Exact wording from the job description" rows={2} value={manualDraft.quote} maxLength={600} disabled={busy}
                 onChange={event => setManualDraft({ ...manualDraft, quote: event.target.value })} />
             </label>
-            <p className="caption">Use a short name without personal details. The name appears in the report. The quoted wording stays out of the download.</p>
-            {manualDraft.quote.trim() && !text.includes(manualDraft.quote.trim()) && <p className="notice">Copy the wording exactly as it appears in the job description.</p>}
+            <p className="caption">The requirement name appears in the report. Leave out personal details.</p>
+            {manualDraft.quote.trim() && !text.includes(manualDraft.quote.trim()) && <p className="notice">Copy the exact wording from the job ad.</p>}
             <button className="button-secondary" disabled={busy || !manualDraft.name.trim() || !manualDraft.quote.trim() || !text.includes(manualDraft.quote.trim())} onClick={() => send("add")}>
               Add requirement
             </button>
           </details>
-          <p className="caption">
-            Uncertain and negated mentions are excluded. Repeated skills count
-            once at the strongest requirement level. Untouched classifications retain
-            their rule-extracted label. Changing a classification records your
-            manual confirmation; submitting evidence alone does not confirm the rule’s interpretation.
-          </p>
           <button
             className="button"
             disabled={busy || requirements.length === 0}
@@ -495,33 +476,27 @@ export default function Readiness({
           </button>
         </article>
       )}
-      {!extracted && result === null && text && (
-        <p className="caption">
-          Extract requirements first. A description with no recognised skills
-          cannot support an alignment index.
-        </p>
-      )}
       {result && (
           <section className="panel" aria-labelledby="application-brief">
             <h2 id="application-brief">Your application brief</h2>
             <dl className="definition-list application-brief">
               <div>
                 <dt>Strongest evidence</dt>
-                <dd>{strongest ? <><strong>{strongest.skill_name}</strong>{strongestNote && <> · {strongestNote}</>}</> : "No skill has fully supported evidence in this assessment yet."}</dd>
+                <dd>{strongest ? <><strong>{strongest.skill_name}</strong>{strongestNote && <> · {strongestNote}</>}</> : "No fully supported skill yet."}</dd>
               </div>
               <div>
                 <dt>Priority gap</dt>
-                <dd>{priority ? <><strong>{priority.skill_name}</strong> · {priority.reason}</> : "No priority gap was identified in the assessed skill requirements."}</dd>
+                <dd>{priority ? <><strong>{priority.skill_name}</strong> · {priority.status === "unknown" ? "Unassessed" : priority.status === "partial" ? "Partial evidence" : "Missing evidence"}</> : "No priority gap found."}</dd>
               </div>
               <div>
                 <dt>Next action</dt>
                 <dd>{priority?.status === "unknown"
-                  ? priority.completion_checks[0]
+                  ? "Check what you can show from existing work or coursework."
                   : priority?.status === "partial"
-                    ? `Start with your existing ${priority.skill_name} evidence. Add a concrete result or artefact that covers the missing part of the requirement.`
-                    : priority?.project_brief || (strongest
-                      ? `Prepare a short explanation of what you did and what changed for your ${strongest.skill_name} example.`
-                      : "Check the original description and confirm the requirements before assessing your evidence.")}</dd>
+                    ? `Add a result or artefact that strengthens your ${priority.skill_name} evidence.`
+                    : priority ? `See the ${priority.skill_name} project brief below.` : (strongest
+                      ? `Summarise your action and result for ${strongest.skill_name}.`
+                      : "Review the original requirements.")}</dd>
               </div>
             </dl>
           </section>
@@ -589,17 +564,15 @@ export default function Readiness({
             <p className="caption">
               {result.limitation} {result.eligibility_status}
             </p>
+            <button className="button-small" onClick={() => downloadJSON("readiness-evidence-report.json", report)}>
+              Download analysis JSON
+            </button>
           </details>
           {actionPlan && <EvidencePlanner plan={actionPlan} rows={result.rows} busy={busy}
             onExplore={exploreAction} onReview={reviewAction} />}
           {gaps.length > 0 && (
             <details className="panel" ref={whatIf}>
               <summary>Explore a what-if scenario</summary>
-              <p>
-                Compare hypothetical completed evidence without changing your
-                submitted baseline. This changes one source requirement only;
-                repeated contexts may still limit the skill's assessed evidence.
-              </p>
               <div className="grid-two">
                 <label className="field">
                   Requirement to explore
@@ -649,13 +622,7 @@ export default function Readiness({
                     <section aria-label="Submitted baseline comparison"><h3>Submitted baseline</h3><Summary result={result} /></section>
                     <section aria-label="Hypothetical comparison"><h3>Hypothetical evidence</h3><Summary result={scenario} /></section>
                   </div>
-                  <p className="notice">Listing conditions and your private checklist remain separate and unchanged.
-                    This scenario changes skill evidence only; it cannot establish qualifications or work eligibility.</p>
-                  <p className="caption">
-                    Baseline index: {format(result.alignment_pct, 1)}. Your
-                    submitted evidence is unchanged. This does not establish a
-                    hiring outcome.
-                  </p>
+                  <p className="caption">Your submitted evidence is unchanged.</p>
                 </>
               )}
             </details>
@@ -663,20 +630,15 @@ export default function Readiness({
           <div className="export-panel">
             <div>
               <h3>A report without personal notes.</h3>
-              <p>
-                The download excludes your evidence notes and original job text.
-                Clear all removes browser inputs and results.
-              </p>
             </div>
-            <button
+            <a
               className="button-secondary"
-              onClick={() =>
-                downloadJSON("readiness-evidence-report.json", report)
-              }
+              href={textDownloadUrl(readinessAnalysisText(report))}
+              download="readiness-evidence-analysis.txt"
             >
-              <Download size={16} />
+              <Download size={16} aria-hidden="true" />
               Download analysis
-            </button>
+            </a>
           </div>
         </>
       )}

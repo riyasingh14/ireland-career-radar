@@ -65,8 +65,10 @@ export function downloadJSON(name: string, data: unknown) {
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
+  document.body.append(link);
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 export const DEMO_TEXT =
   "Synthetic demonstration — Junior Data Analyst\nDublin, Ireland. Permanent, hybrid.\nSQL is required; Python is preferred. Excel is essential.\nYou will create reports and communicate with stakeholders.\nSalary: competitive salary.";

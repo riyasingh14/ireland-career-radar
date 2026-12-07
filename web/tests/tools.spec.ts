@@ -98,7 +98,7 @@ test("readiness needs evidence, keeps scenario separate and clears notes", async
   await page.getByRole("button", { name: "Extract requirements" }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Review the requirement. Add your evidence.",
+      name: "Review requirements and add evidence",
     }),
   ).toBeVisible();
   for (const label of ["SQL", "Python", "Excel"]) {

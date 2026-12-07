@@ -52,7 +52,7 @@ test("provenance and listing conditions stay outside skill scoring, scenario ret
   await expect(qualification).toHaveValue('clarify');
   expect(readinessBodies.every(body => !body.includes('appears_met') && !body.includes('"clarify"'))).toBeTruthy();
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download analysis', exact: true }).click();
+  await page.getByRole('button', { name: 'Download analysis JSON', exact: true }).click();
   const download = await downloadPromise;
   const stream = await download.createReadStream();
   let contents = '';
@@ -69,14 +69,20 @@ test("only manually changed classifications become user-confirmed in reports", a
   await page.getByLabel('Job description', { exact: true }).fill('SQL is required. Python is preferred.');
   await page.getByRole('button', { name: 'Extract requirements', exact: true }).click();
   await expect(page.getByLabel('Confirm classification for SQL', { exact: true })).toHaveValue('required');
+  const sqlCard = page.getByRole("heading", { name: "SQL", exact: true }).locator("..");
+  await expect(sqlCard.getByText("SQL is required.", { exact: true })).toBeHidden();
+  await sqlCard.getByText("View job ad wording", { exact: true }).click();
+  await expect(sqlCard.getByText("SQL is required.", { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Assess my evidence', exact: true }).click();
   async function getReport() {
+    await page.getByText("View score and evidence breakdown", { exact: true }).click();
     const pending = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download analysis', exact: true }).click();
+    await page.getByRole('button', { name: 'Download analysis JSON', exact: true }).click();
     const download = await pending;
     const stream = await download.createReadStream();
     let contents = '';
     for await (const chunk of stream!) contents += chunk;
+    await page.getByText('View score and evidence breakdown', { exact: true }).click();
     return JSON.parse(contents);
   }
   const untouched = await getReport();
@@ -114,8 +120,9 @@ test("a missing requirement can be traced, assessed, exported and removed", asyn
   await page.getByLabel("Evidence note for Target operating model design", { exact: true }).fill("PRIVATE_TEST_NOTE");
   await page.getByRole("button", { name: "Assess my evidence", exact: true }).click();
   await expect(page.getByRole("region", { name: "Your application brief" })).toContainText("Target operating model design");
+  await page.getByText("View score and evidence breakdown", { exact: true }).click();
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download analysis", exact: true }).click();
+  await page.getByRole("button", { name: "Download analysis JSON", exact: true }).click();
   const download = await pending;
   let exported = "";
   for await (const chunk of (await download.createReadStream())!) exported += chunk;

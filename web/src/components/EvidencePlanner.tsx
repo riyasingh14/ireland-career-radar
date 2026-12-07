@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Download } from "lucide-react";
 import { downloadJSON, format } from "../lib/api";
+import { readinessActionText, textDownloadUrl } from "../lib/readinessExport";
 
 type Status = "supported" | "partial" | "missing" | "unknown";
 type Breakdown = Record<Status, { skill_count: number; weight: number }>;
@@ -41,8 +42,6 @@ export function EvidenceBreakdown({ breakdown, totalWeight }: {
   return (
     <div className="evidence-breakdown">
       <h3>Where the evidence stands.</h3>
-      <p className="caption">Each confirmed skill counts once at its strongest requirement level.
-        Bar widths show requirement weight, not hiring probability.</p>
       {totalWeight > 0 && (
         <div className="evidence-weight-bar" role="img" aria-label={statuses.map((s) =>
           `${statusLabels[s]}: ${breakdown[s].weight} of ${totalWeight} requirement weight`).join("; ")}>
@@ -60,8 +59,6 @@ export function EvidenceBreakdown({ breakdown, totalWeight }: {
           </div>
         ))}
       </dl>
-      <p className="caption">Unassessed is an information gap, not a confirmed skill deficit.
-        Uncertain and negated requirements are outside this breakdown.</p>
     </div>
   );
 }
@@ -83,17 +80,16 @@ export default function EvidencePlanner({ plan, rows, busy, onExplore, onReview 
         </div>
         <span className="badge">PROPOSED · NOT VERIFIED</span>
       </div>
-      <p>Start with what the description requires. Review unknowns before committing
-        to a new project; then build something you can explain and test.</p>
       <details className="plan-method">
         <summary>How actions are prioritised</summary>
         <p>{plan.priority_method}</p>
+        <button className="button-small" onClick={() => downloadJSON("proposed-evidence-actions.json", plan)}>
+          Download action plan JSON
+        </button>
       </details>
       {plan.actions.length === 0 ? (
         <div className="notice">
-          No new project is suggested from this assessment. Confirmed skills may
-          already have supported evidence, or no confirmed skill requirements were found.
-          Check the source and other eligibility conditions separately.
+          No new project is suggested from this assessment.
         </div>
       ) : (
         <div className="evidence-actions">
@@ -103,13 +99,11 @@ export default function EvidencePlanner({ plan, rows, busy, onExplore, onReview 
                 <h3>{action.rank}. {action.title}</h3>
                 <span className="badge">{action.requirement_type} · {action.weight} weight</span>
               </div>
-              <p>{action.reason}</p>
-              {action.project_brief && (
-                <div className="project-brief">
-                  <p className="eyebrow">AUTHORED PROJECT BRIEF</p>
-                  <p>{action.project_brief}</p>
-                </div>
-              )}
+              <p className="caption">{statusLabels[action.status]}</p>
+              {action.project_brief && <details className="project-brief">
+                <summary>View project brief</summary>
+                <p>{action.project_brief}</p>
+              </details>}
               <details>
                 <summary>{action.kind === "clarify_evidence" ? "Evidence review checklist" : "Deliverables and completion checks"}</summary>
                 {action.deliverables.length > 0 && <>
@@ -137,10 +131,9 @@ export default function EvidencePlanner({ plan, rows, busy, onExplore, onReview 
       {plan.actions.length > 3 && <button className="button-small" onClick={() => setShowAll(!showAll)}>
         {showAll ? "Show first 3 actions" : `Show all ${plan.actions.length} actions`}
       </button>}
-      <p className="caption">{plan.limitation} Creating a plan changes no evidence status or score.</p>
-      <button className="button-secondary" onClick={() => downloadJSON("proposed-evidence-actions.json", plan)}>
-        <Download size={16} /> Download action plan
-      </button>
+      <a className="button-secondary" href={textDownloadUrl(readinessActionText(plan))} download="readiness-action-plan.txt">
+        <Download size={16} aria-hidden="true" /> Download action plan
+      </a>
     </article>
   );
 }

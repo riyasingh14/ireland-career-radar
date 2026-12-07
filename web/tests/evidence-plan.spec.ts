@@ -45,7 +45,23 @@ test("unknown evidence is reviewed first and private notes stay out of plans and
   await first.getByRole("button", { name: "Review SQL evidence" }).click();
   await expect(page.getByLabel("Evidence status for SQL", { exact: true })).toBeFocused();
   await expect(page.getByLabel("Evidence status for SQL", { exact: true })).toHaveValue("unknown");
-  for (const button of ["Download action plan", "Download analysis"]) {
+  for (const [label, filename, heading] of [
+    ["Download action plan", "readiness-action-plan.txt", "Readiness action plan"],
+    ["Download analysis", "readiness-evidence-analysis.txt", "Readiness evidence analysis"],
+  ]) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("link", { name: label, exact: true }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe(filename);
+    const content = await readFile((await file.path())!, "utf8");
+    expect(content).toContain(heading);
+    expect(content).toContain("Review your SQL evidence");
+    expect(content).not.toContain("PRIVATE_CANDIDATE_NOTE_DO_NOT_EXPORT");
+    expect(content).not.toContain("SQL is required");
+  }
+  await page.getByText("How actions are prioritised", { exact: true }).click();
+  await page.getByText("View score and evidence breakdown", { exact: true }).click();
+  for (const button of ["Download action plan JSON", "Download analysis JSON"]) {
     const pending = page.waitForEvent("download");
     await page.getByRole("button", { name: button, exact: true }).click();
     const file = await pending;

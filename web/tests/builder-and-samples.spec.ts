@@ -54,7 +54,7 @@ test("Readiness exposes real listing conditions without assuming candidate eligi
   await page.goto("/#/readiness");
   await page.getByLabel("Real description examples", { exact: true }).selectOption("tts-fedramp-cyber-data-analyst");
   await page.getByRole("button", { name: "Extract requirements" }).click();
-  await expect(page.getByRole("heading", { name: "Conditions to check with the source." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Check listing conditions" })).toBeVisible();
   await expect(page.getByLabel("Your private checklist: Work eligibility or sponsorship", { exact: true }).first()).toHaveValue("unknown");
   await page.getByRole("button", { name: "Clear all", exact: true }).click();
   await expect(page.getByLabel("Job description", { exact: true })).toHaveValue("");
