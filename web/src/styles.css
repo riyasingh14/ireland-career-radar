@@ -809,6 +809,10 @@ textarea:disabled {
   width: auto;
   accent-color: var(--teal);
 }
+.mobility-employer-toggle[type="checkbox"] {
+  width: auto;
+  accent-color: var(--teal);
+}
 .application-checklist p {
   margin-bottom: 6px;
   overflow-wrap: anywhere;

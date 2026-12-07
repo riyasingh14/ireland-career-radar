@@ -90,3 +90,26 @@ test("release readiness flow maps client-service evidence to the job wording", a
   await comparison.getByRole("checkbox", { name: "Include example 1 in comparison" }).uncheck();
   await expect(comparison.getByText(/0 of 4 requirements covered/)).toBeVisible();
 });
+
+test("reviewed Mobility sample updates employer breadth when Intercom is excluded", async ({ page, request }) => {
+  const response = await request.get("/api/index?action=health");
+  expect(response.ok()).toBe(true);
+  const health = await response.json();
+  if (process.env.CAREER_RADAR_BASE_URL === "https://ireland-career-radar.vercel.app") {
+    expect(health.data_mode, "Production needs a reviewed sample for Mobility comparisons").toBe("reviewed-sample");
+  }
+  test.skip(health.release_id !== "greenhouse-tech-2026-11-21", "These exact counts belong to the November reviewed release.");
+
+  await page.goto("/#/mobility");
+  const card = page.getByRole("article", { name: "Move to Product Manager", exact: true });
+  await card.getByText("Communication · 3/4 postings · 2/2 employers in Product Manager", { exact: true }).click();
+  const evidence = card.getByRole("region", { name: "Communication employer evidence for Product Manager", exact: true });
+  await expect(evidence.getByText("3 of 4 postings · 2 of 2 named employers", { exact: true })).toBeVisible();
+  const exclude = evidence.getByRole("checkbox", { name: /Exclude Intercom/ });
+  await exclude.check();
+  await expect(evidence.getByText("1 of 1 postings · 1 of 1 named employers · Small remaining sample", { exact: true })).toBeVisible();
+  await expect(evidence.getByRole("link")).toHaveCount(1);
+  await expect(evidence.getByRole("link")).toContainText("Toast");
+  await exclude.uncheck();
+  await expect(evidence.getByRole("link")).toHaveCount(3);
+});

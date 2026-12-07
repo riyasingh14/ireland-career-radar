@@ -10,6 +10,20 @@ type Role = { name: string; postings: Posting[]; employers: Set<string>; skills:
 const minimumPostings = 3;
 const minimumEmployers = 2;
 
+const employerKey = (name: string) => name.trim().toLowerCase();
+
+function skillEmployers(skill: Skill) {
+  const employers = new Map<string, { name: string; mentions: number }>();
+  for (const { posting } of skill.sources.values()) {
+    const key = employerKey(posting.employer_name);
+    if (!key) continue;
+    const employer = employers.get(key);
+    if (employer) employer.mentions++;
+    else employers.set(key, { name: posting.employer_name, mentions: 1 });
+  }
+  return employers;
+}
+
 function canCompare(role: Role) {
   return role.postings.length >= minimumPostings && role.employers.size >= minimumEmployers && role.skills.size > 0;
 }
@@ -41,7 +55,8 @@ function reviewedRoles(postings: Posting[], evidence: Evidence[]) {
       roles.set(posting.role_name, role);
     }
     role.postings.push(posting);
-    if (posting.employer_name) role.employers.add(posting.employer_name);
+    const employer = employerKey(posting.employer_name);
+    if (employer) role.employers.add(employer);
   }
   for (const row of evidence) {
     const posting = byUrl.get(row.canonical_url);
@@ -59,27 +74,50 @@ function reviewedRoles(postings: Posting[], evidence: Evidence[]) {
   );
 }
 
+function EmployerEvidence({ role, skill }: { role: Role; skill: Skill }) {
+  const [excludeLeader, setExcludeLeader] = useState(false);
+  const employers = skillEmployers(skill);
+  const leader = [...employers].sort(([keyA, a], [keyB, b]) =>
+    b.mentions - a.mentions || keyA.localeCompare(keyB),
+  )[0];
+  const excludedKey = excludeLeader ? leader?.[0] : undefined;
+  const sources = [...skill.sources.values()].filter(({ posting }) => employerKey(posting.employer_name) !== excludedKey);
+  const denominator = role.postings.filter(posting => employerKey(posting.employer_name) !== excludedKey).length;
+  const employerCount = employers.size - Number(Boolean(excludedKey));
+  const employerTotal = role.employers.size - Number(Boolean(excludedKey));
+
+  return <section aria-label={`${skill.name} employer evidence for ${role.name}`}>
+    <h4>{role.name} source postings</h4>
+    <p className="caption" aria-live="polite">
+      {denominator ? `${sources.length} of ${denominator} postings · ${employerCount} of ${employerTotal} named employers` : "No postings remain after exclusion."}
+      {excludedKey && denominator > 0 && (denominator < minimumPostings || employerTotal < minimumEmployers) && " · Small remaining sample"}
+    </p>
+    {leader && <label className="field">
+      <span><input className="mobility-employer-toggle" type="checkbox" checked={excludeLeader}
+        onChange={event => setExcludeLeader(event.target.checked)} /> Exclude {leader[1].name} · {leader[1].mentions} {leader[1].mentions === 1 ? "mention" : "mentions"}</span>
+    </label>}
+    {sources.length > 0 ? <ul>{sources.map(({ posting, source_phrase }) => (
+      <li key={posting.canonical_url}>
+        <q>{source_phrase}</q>{" · "}
+        <a className="text-link" href={posting.canonical_url} target="_blank" rel="noreferrer">
+          {posting.title} · {posting.employer_name} <ArrowUpRight size={12} aria-hidden="true" />
+        </a>
+      </li>
+    ))}</ul> : denominator > 0 && <p className="caption">No mentions in the remaining postings.</p>}
+  </section>;
+}
+
 function SkillEvidence({ skill, target, fromSkill, current, otherTarget }: {
   skill: Skill; target: Role; fromSkill?: Skill; current: Role; otherTarget?: string;
 }) {
   return <li>
     <details>
-      <summary>{skill.name} · {skill.sources.size}/{target.postings.length} in {target.name}
-        {fromSkill && <> · {fromSkill.sources.size}/{current.postings.length} in {current.name}</>}
+      <summary>{skill.name} · {skill.sources.size}/{target.postings.length} postings
+        {" · "}{skillEmployers(skill).size}/{target.employers.size} employers in {target.name}
         {otherTarget && <> · Also seen in {otherTarget}</>}
       </summary>
       {(fromSkill ? [[target, skill], [current, fromSkill]] as const : [[target, skill]] as const).map(([role, roleSkill]) => (
-        <div key={role.name}>
-          <h4>{role.name} source postings</h4>
-          <ul>{[...roleSkill.sources.values()].map(({ posting, source_phrase }) => (
-            <li key={posting.canonical_url}>
-              <q>{source_phrase}</q>{" · "}
-              <a className="text-link" href={posting.canonical_url} target="_blank" rel="noreferrer">
-                {posting.title} · {posting.employer_name} <ArrowUpRight size={12} aria-hidden="true" />
-              </a>
-            </li>
-          ))}</ul>
-        </div>
+        <EmployerEvidence key={role.name} role={role} skill={roleSkill} />
       ))}
     </details>
   </li>;
@@ -179,6 +217,7 @@ export default function Mobility({ bootstrap }: { bootstrap: Bootstrap | null })
             <summary>Sample and method</summary>
             <p>{reviewed.dataset_label}. Collection window: {reviewed.collected_from.slice(0, 10)} to {reviewed.collected_through.slice(0, 10)}.</p>
             <p>A skill comparison needs at least {minimumPostings} reviewed postings from {minimumEmployers} employers and an extracted skill for each role. A skill counts once per posting. Missing mentions may reflect sample size or extraction coverage.</p>
+            <p>Employer counts use named employers. Excluding the employer with the most mentions removes all its postings from that skill’s comparison. Ties are resolved alphabetically.</p>
           </details>
         </section>
         <div className="grid-two">
