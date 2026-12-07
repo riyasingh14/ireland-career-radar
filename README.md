@@ -58,7 +58,7 @@ is their shared analytical foundation.
 
 1. **Skill Constellation** — inspect skill co-mentions and associations with source evidence.
 2. **Opportunity Readiness Studio** — compare candidate evidence with explicit job requirements; inspect weighted status breakdowns and turn gaps into authored proof-of-work plans with completion checks. No callback probabilities. See the [evidence-planner design](docs/evidence-planner.md).
-3. **Career Mobility Lab** — explore clearly labelled synthetic career transitions and salary scenarios.
+3. **Career Mobility Lab** — compare two target roles using shared skills and source evidence from a reviewed posting sample.
 4. **Job Description Diagnostic** — inspect clarity, completeness and consistency with traceable findings.
 
 Initial working versions of all four tools and a landing page are implemented.

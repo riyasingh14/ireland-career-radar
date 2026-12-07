@@ -16,7 +16,7 @@ const SKILLS: Skill[] = [
   { id: "modelling", label: "Modelling", note: "Choose a structure that answers the decision question. Decorative connections here are not calculated associations.", orbit: 1 },
   { id: "communication", label: "Communication", note: "Make the reasoning legible. A useful analysis lets another person follow its assumptions, source and limitations.", orbit: 2 },
   { id: "product", label: "Product thinking", note: "Start with the decision. The platform turns analytical methods into tools that can be explored and checked.", orbit: 2 },
-  { id: "experiments", label: "Experiments", note: "Distinguish a hypothesis from an observed result. Synthetic scenarios demonstrate methods, rather than real career outcomes.", orbit: 2 },
+  { id: "experiments", label: "Experiments", note: "Check whether the evidence supports your hypothesis.", orbit: 2 },
   { id: "storytelling", label: "Storytelling", note: "Connect a result to its implication. Inspectable evidence gives a compelling visual an accountable foundation.", orbit: 2 },
 ];
 

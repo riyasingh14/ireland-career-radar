@@ -59,12 +59,9 @@ const tools = [
     id: "mobility",
     number: "03",
     name: "Career Mobility Lab",
-    title: "What could a career move change?",
+    title: "Compare two possible career moves",
     audience: "Career explorers & analytical reviewers",
-    takeaway: "A comparison of career moves and their trade-offs.",
-    method: "Seeded simulation · cohort analysis · salary distributions",
-    scope: "Synthetic scenarios, not observed salary outcomes.",
-    text: "Explore simulated career paths and salary changes. Adjust the assumptions and inspect the events behind each result.",
+    text: "Explore shared skills and gaps using reviewed job postings.",
     icon: Route,
   },
   {
@@ -159,9 +156,9 @@ function Home({ bootstrap, motionEnabled }: { bootstrap: Bootstrap | null; motio
               <p className="tool-audience"><span>FOR</span> {tool.audience}</p>
               <h3>{tool.title}</h3>
               <p>{tool.text}</p>
-              <div className="tool-takeaway"><span>WHAT YOU GET</span><p>{tool.takeaway}</p></div>
-              <div className="tool-craft"><span>HOW IT WORKS</span><p>{tool.method}</p></div>
-              <p className="tool-scope">{reviewed && tool.id === "constellation" ? "Explore the reviewed release and its documented coverage." : tool.scope}</p>
+              {tool.takeaway && <div className="tool-takeaway"><span>WHAT YOU GET</span><p>{tool.takeaway}</p></div>}
+              {tool.method && <div className="tool-craft"><span>HOW IT WORKS</span><p>{tool.method}</p></div>}
+              {tool.scope && <p className="tool-scope">{reviewed && tool.id === "constellation" ? "Explore the reviewed release and its documented coverage." : tool.scope}</p>}
               <div className="card-bottom">
                 <span>Open {tool.name}</span>
                 <ArrowUpRight size={22} />
@@ -179,7 +176,7 @@ function Home({ bootstrap, motionEnabled }: { bootstrap: Bootstrap | null; motio
             Sources in view.
           </h2>
           <p>
-            {reviewed ? `The skill views use the reviewed release ${bootstrap?.release?.dataset_label}, limited to its documented sources and dates. Career histories remain simulated, and candidate evidence is self-reported.` : "The analytical views use generated examples. Description tools also offer attributed, archived employer-written examples. The private research pipeline stays separate until source permissions and human review are complete."}
+            {reviewed ? `The skill views use the reviewed release ${bootstrap?.release?.dataset_label}, limited to its documented sources and dates. Candidate evidence is self-reported.` : "The skill views use generated examples. Description tools also offer attributed, archived employer-written examples. The private research pipeline stays separate until source permissions and human review are complete."}
           </p>
           <a href="#/methodology" className="text-link">
             Inspect the methodology <ArrowUpRight size={16} />
@@ -193,10 +190,6 @@ function Home({ bootstrap, motionEnabled }: { bootstrap: Bootstrap | null; motio
                 ? bootstrap.snapshot.market.sample_size + (reviewed ? " reviewed sample postings" : " fictional postings")
                 : "Loading demonstration…"}
             </strong>
-          </div>
-          <div>
-            <span>Mobility histories</span>
-            <strong>Synthetic, reproducible</strong>
           </div>
           <div>
             <span>Readiness inputs</span>
@@ -231,15 +224,14 @@ function Methodology({ bootstrap, onUseDescription }: {
             <li><a href="#/constellation">Find a skill pair</a> and trace its count to exact source phrases.</li>
             <li><a href="#/diagnostic">Diagnose a description</a> and inspect the source behind one clarification.</li>
             <li><a href="#/readiness">Assess an evidence gap</a>, inspect the arithmetic and prepare a proof-of-work brief.</li>
-            <li><a href="#/mobility">Explore a synthetic career flow</a>, then inspect the cohort, salary variation and assumptions.</li>
           </ol>
           <p>Each step demonstrates a different analytical skill: data modelling,
-            quality checks, requirements analysis, scenario design and communication.</p>
+            quality checks, requirements analysis and communication.</p>
         </article>
         <article className="panel">
           <h2>Keep the data types distinct</h2>
           <p>
-            <strong>Skill sample:</strong> {bootstrap?.data_mode === "reviewed-sample" ? `reviewed release ${bootstrap.release?.release_id}, limited to its listed sources and dates.` : "the constellation examples are generated, not real vacancies."} Career histories remain synthetic, not observed salary outcomes.
+            <strong>Skill sample:</strong> {bootstrap?.data_mode === "reviewed-sample" ? `reviewed release ${bootstrap.release?.release_id}, limited to its listed sources and dates.` : "the constellation examples are generated, not real vacancies."}
           </p>
           <p>
             <strong>Self-reported:</strong> readiness evidence is supplied by
@@ -271,8 +263,7 @@ function Methodology({ bootstrap, onUseDescription }: {
           <h2>Interpret the calculations</h2>
           <p>
             Co-mention does not establish causation. Alignment is an inspectable
-            index, not callback probability. Scenario salary changes follow
-            disclosed generator assumptions, not real career returns.
+            index, not callback probability.
           </p>
           <p>
             Small groups are flagged or suppressed. Required/preferred

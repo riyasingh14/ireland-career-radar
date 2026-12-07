@@ -146,28 +146,17 @@ test("readiness needs evidence, keeps scenario separate and clears notes", async
   ).toHaveCount(0);
 });
 
-test("mobility renders synthetic flows, switches views and filters empty cohorts safely", async ({
-  page,
-}) => {
+test("mobility opens without generating or displaying scenarios", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST") calls.push(request.postDataJSON()?.action);
+  });
   await page.goto("/#/mobility");
-  await expect(page.getByText("2,000", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Flow", exact: true }).click();
-  await expect(
-    page.getByRole("group", {
-      name: "Synthetic origin to destination flows, widths indicate event counts",
-    }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Matrix", exact: true }).click();
-  await expect(
-    page.getByText("Synthetic transition counts · all filtered flows", {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await page
-    .getByLabel("Origin occupation", { exact: true })
-    .selectOption("Data Analyst");
-  await expect(page.getByText("2,000", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("CAREER MOVES", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Career Mobility Lab" })).toBeVisible();
+  await expect(page.getByText("Career comparisons need a reviewed job-posting sample. No reviewed sample is available.")).toBeVisible();
+  await expect(page.getByText("Scenario controls and generator assumptions", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".mobility-network, .flow-chart, .recharts-wrapper")).toHaveCount(0);
+  expect(calls).not.toContain("mobility");
 });
 
 test("mobile navigation and layouts do not overflow the viewport", async ({
@@ -199,20 +188,4 @@ test("mobile navigation and layouts do not overflow the viewport", async ({
       route,
     ).toBeTruthy();
   }
-});
-
-test("invalid mobility parameters show an error without stale scenario results", async ({
-  page,
-}) => {
-  await page.goto("/#/mobility");
-  await expect(page.getByText("2,000", { exact: true })).toBeVisible();
-  await page
-    .getByText("Scenario controls and generator assumptions", { exact: true })
-    .click();
-  await page.getByLabel("Seed", { exact: true }).fill("-1");
-  await page.getByRole("button", { name: "Apply scenario" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByText("2,000", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Reset baseline" }).click();
-  await expect(page.getByText("2,000", { exact: true })).toBeVisible();
 });

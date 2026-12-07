@@ -10,10 +10,11 @@ test("home explains the four tools with distinct colours, audiences and useful o
   for (let index = 0; index < 4; index++) {
     const card = cards.nth(index);
     await expect(card.locator(".tool-audience")).not.toBeEmpty();
+    if (index === 2) continue;
     await expect(card.locator(".tool-takeaway")).toContainText("WHAT YOU GET");
     await expect(card.locator(".tool-craft")).toContainText("HOW IT WORKS");
   }
-  await expect(cards.nth(2)).toContainText("Synthetic scenarios");
+  await expect(cards.nth(2)).toContainText("Explore shared skills and gaps using reviewed job postings.");
   await page.screenshot({ path: test.info().outputPath("colourful-home.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -21,7 +22,7 @@ test("home explains the four tools with distinct colours, audiences and useful o
 });
 
 test("tool disclosures share interruptible motion and keyboard toggles remain immediate", async ({ page }) => {
-  await page.goto("/#/mobility");
+  await page.goto("/#/methodology");
   const details = page.locator("details").first();
   const summary = details.locator(":scope > summary");
   await expect(summary).toBeVisible();
