@@ -227,7 +227,7 @@ export default function Mobility({ bootstrap, onUseDescription }: {
         </div>
         <div className="tool-symbol"><Route size={38} aria-hidden="true" /></div>
       </div>
-      <ToolPurpose>Compare skills in reviewed job postings for your current role and two possible moves. Career explorers can spot shared skills and gaps to help choose their next step.</ToolPurpose>
+      <ToolPurpose>Compare skills in reviewed job postings for your current role and two possible moves. Career explorers can spot shared skills and gaps to help choose their next step. See how many employers ask for a skill in the available sample. Use the source postings and suggested next actions to decide what to investigate or learn first.</ToolPurpose>
       {!bootstrap ? <p role="status">Waiting for reviewed posting data.</p> : !reviewed ? (
         <p className="notice">No reviewed sample available.</p>
       ) : !current ? (

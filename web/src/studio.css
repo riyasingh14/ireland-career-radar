@@ -126,12 +126,12 @@ body { background: radial-gradient(ellipse at 92% 8%, #e9eddc70, transparent 42%
 .evidence-band h2 { font-size: clamp(2.1rem, 3.4vw, 3.4rem); line-height: 1.1; }
 .evidence-facts strong { color: var(--ink); }
 .tool-page { padding-top: 48px; }
-.tool-header { border-bottom: 1px solid var(--ink); padding-bottom: 28px; margin-bottom: 26px; }
+.tool-header { border-bottom: 0; padding-bottom: 28px; margin-bottom: 26px; }
 .tool-header h1 { font-size: clamp(2.5rem, 4.6vw, 4.8rem); letter-spacing: -.065em; font-weight: 500; line-height: 1.05; }
 .tool-header .eyebrow { margin-bottom: 24px; }
 .tool-purpose { background: var(--page-accent, #e0d0f5); color: #202322; border: 1px solid #20232230; border-radius: 12px; padding: 20px 24px; margin-bottom: 26px; }
-.tool-purpose h2 { font-size: 1.15rem; margin: 0 0 8px; }
-.tool-purpose p { margin: 0; max-width: 80ch; line-height: 1.55; }
+.tool-purpose h2 { color: #000; font-size: 1.15rem; margin: 0 0 8px; }
+.tool-purpose p { margin: 0; max-width: none; width: 100%; line-height: 1.55; }
 .tool-symbol { border-radius: 50%; background: var(--citrus); color: var(--ink); border: 1px solid var(--line); }
 .notice { border-radius: 0; border-left: 3px solid var(--electric); background: #f0f2e9; color: #3f4f42; }
 .error { border-radius: 0; }

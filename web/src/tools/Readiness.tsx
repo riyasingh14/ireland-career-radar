@@ -368,7 +368,7 @@ export default function Readiness({
           <Compass size={38} />
         </div>
       </div>
-      <ToolPurpose>Compare a job description with your own skills and experience. Job seekers can identify evidence gaps and decide what to prepare for an application.</ToolPurpose>
+      <ToolPurpose>Compare a job description with your own skills and experience. Job seekers can identify evidence gaps and decide what to prepare for an application. Review each requirement and record the examples you can use to support it. Use the action plan to prioritise stronger evidence, relevant practice and a useful portfolio project.</ToolPurpose>
       <ToolStatus busy={busy}>Checking your evidence…</ToolStatus>
       {marketListing && <MarketListingSource listing={marketListing} compact />}
       <article className="panel">

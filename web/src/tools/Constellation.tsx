@@ -116,7 +116,7 @@ export default function Constellation({
           <Network size={38} />
         </div>
       </div>
-      <ToolPurpose>Explore which skills appear together in the job descriptions in this sample. Job seekers and learning teams can use these connections to prioritise skills and plan what to learn next.</ToolPurpose>
+      <ToolPurpose>Explore which skills appear together in the job descriptions in this sample. Job seekers and learning teams can use these connections to prioritise skills and plan what to learn next. Filter by role or location to focus on the work that interests you. Check the source phrases behind each connection to understand why those skills belong together.</ToolPurpose>
       <div className="filter-bar">
         <label className="field">
           Role sample
