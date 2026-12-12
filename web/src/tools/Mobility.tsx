@@ -1,3 +1,4 @@
+import ToolPurpose from "../components/ToolPurpose";
 import { useState } from "react";
 import { ArrowUpRight, Route } from "lucide-react";
 import type { Bootstrap } from "../lib/api";
@@ -220,9 +221,13 @@ export default function Mobility({ bootstrap, onUseDescription }: {
   return (
     <section className="tool-page">
       <div className="tool-header">
-        <h1>Career Mobility Lab</h1>
+        <div>
+          <h1>Career Mobility Lab</h1>
+          <p className="lede">Compare two career paths through the skills employers ask for.</p>
+        </div>
         <div className="tool-symbol"><Route size={38} aria-hidden="true" /></div>
       </div>
+      <ToolPurpose>Compare skills in reviewed job postings for your current role and two possible moves. Career explorers can spot shared skills and gaps to help choose their next step.</ToolPurpose>
       {!bootstrap ? <p role="status">Waiting for reviewed posting data.</p> : !reviewed ? (
         <p className="notice">No reviewed sample available.</p>
       ) : !current ? (

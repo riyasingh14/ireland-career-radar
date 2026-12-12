@@ -1,3 +1,4 @@
+import ToolPurpose from "../components/ToolPurpose";
 import type { DescriptionTransfer } from "../lib/descriptionJourney";
 import ToolStatus from "../components/ToolStatus";
 import { useEffect, useRef, useState } from "react";
@@ -78,7 +79,6 @@ export default function Readiness({
   const [reference, setReference] = useState<DescriptionSample | null>(incoming?.reference || null);
   const [referenceModified, setReferenceModified] = useState(incoming?.referenceModified || false);
   const [marketListing, setMarketListing] = useState(incoming?.marketListing);
-  const [fromDiagnostic, setFromDiagnostic] = useState(Boolean(incoming && !incoming.marketListing));
   useEffect(() => { if (incoming) onConsume(incoming.id); }, [incoming, onConsume]);
   const invalidate = () => {
     setCoverageStarted(false);
@@ -103,7 +103,6 @@ export default function Readiness({
     setBusy(false);
     setError("");
     setText("");
-    setFromDiagnostic(false);
     setMarketListing(undefined);
     setReference(null);
     setReferenceModified(false);
@@ -155,7 +154,7 @@ export default function Readiness({
         setActionPlan(null);
       } else if (mode === "assess") {
         setResult(data.assessment);
-        setReport({ ...data.report, input_journey: fromDiagnostic ? "JD Diagnostic → Readiness Studio" : null, description_source: descriptionProvenance(reference, referenceModified), evidence_provenance: Object.fromEntries(
+        setReport({ ...data.report, description_source: descriptionProvenance(reference, referenceModified), evidence_provenance: Object.fromEntries(
           data.requirements.map((r: any) => [r.requirement_id, entries[r.requirement_id]?.provenance || "self_declared"])
         ), provenance_limitation: "Candidate-supplied categories only; no artefacts or credentials verified." });
         setActionPlan(data.action_plan);
@@ -363,12 +362,13 @@ export default function Readiness({
         <div>
           <p className="eyebrow">02 / SELF-REPORTED EVIDENCE</p>
           <h1>Opportunity Readiness Studio</h1>
+          <p className="lede">Turn a job description into a clear plan for your application.</p>
         </div>
         <div className="tool-symbol">
           <Compass size={38} />
         </div>
       </div>
-      {fromDiagnostic && <div className="journey-received" role="note" aria-label="Description carried from Diagnostic"><strong>From JD Diagnostic</strong><button className="button-small" onClick={clear}>Discard carried description</button></div>}
+      <ToolPurpose>Compare a job description with your own skills and experience. Job seekers can identify evidence gaps and decide what to prepare for an application.</ToolPurpose>
       <ToolStatus busy={busy}>Checking your evidence…</ToolStatus>
       {marketListing && <MarketListingSource listing={marketListing} compact />}
       <article className="panel">
@@ -400,7 +400,7 @@ export default function Readiness({
         </label>
         <DescriptionLibrary samples={bootstrap?.description_samples || []} selected={reference} compact
           modified={referenceModified} disabled={busy} onSelect={(sample) => {
-            setFromDiagnostic(false); setText(sample.text); setReference(sample); setReferenceModified(false);
+            setText(sample.text); setReference(sample); setReferenceModified(false);
             setMarketListing(undefined);
             setError(""); invalidate();
           }} />

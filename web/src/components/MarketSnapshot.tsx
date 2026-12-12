@@ -118,8 +118,6 @@ export default function MarketSnapshot({ onUseDescription }: {
             onChange={event => setDescription(event.target.value)} />
           <div className="action-row">
             <button className="button-secondary" disabled={!description.trim()}
-              onClick={() => onUseDescription("diagnostic", description, selected)}>Open in JD Diagnostic</button>
-            <button className="button-secondary" disabled={!description.trim()}
               onClick={() => onUseDescription("readiness", description, selected)}>Open in Readiness Studio</button>
           </div>
         </div>}

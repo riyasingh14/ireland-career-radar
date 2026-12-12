@@ -1,3 +1,4 @@
+import ToolPurpose from "../components/ToolPurpose";
 import ToolStatus from "../components/ToolStatus";
 import { useEffect, useMemo, useState } from "react";
 import { Download, Network, ArrowRight } from "lucide-react";
@@ -115,6 +116,7 @@ export default function Constellation({
           <Network size={38} />
         </div>
       </div>
+      <ToolPurpose>Explore which skills appear together in the job descriptions in this sample. Job seekers and learning teams can use these connections to prioritise skills and plan what to learn next.</ToolPurpose>
       <div className="filter-bar">
         <label className="field">
           Role sample

@@ -6,12 +6,9 @@ import {
   Network,
   Compass,
   Route,
-  ScanText,
   Menu,
   X,
   Github,
-  Pause,
-  Play,
   Moon,
   Sun,
 } from "lucide-react";
@@ -28,7 +25,6 @@ import { usePagePolish } from "./components/PagePolish";
 const Constellation = lazy(() => import("./tools/Constellation"));
 const Readiness = lazy(() => import("./tools/Readiness"));
 const Mobility = lazy(() => import("./tools/Mobility"));
-const Diagnostic = lazy(() => import("./tools/Diagnostic"));
 
 const tools = [
   {
@@ -64,18 +60,7 @@ const tools = [
     text: "Explore shared skills and gaps using reviewed job postings.",
     icon: Route,
   },
-  {
-    id: "diagnostic",
-    number: "04",
-    name: "JD Diagnostic",
-    title: "What is this job description really asking?",
-    audience: "Applicants, recruiters & hiring managers",
-    takeaway: "An annotated description and better questions to ask.",
-    method: "Rule-based extraction · exact source spans · human review",
-    scope: "Checks the wording; does not rate the employer.",
-    text: "Paste a job description to find unclear requirements, missing information and wording that needs a second look.",
-    icon: ScanText,
-  },
+
 ];
 function currentRoute() {
   return location.hash.startsWith("#/")
@@ -99,7 +84,7 @@ function Home({ bootstrap, motionEnabled }: { bootstrap: Bootstrap | null; motio
             <em>next career move.</em>
           </h1>
           <p className="lede">
-            Four analytical tools. One clearer perspective on skills,
+            Three analytical tools. One clearer perspective on skills,
             opportunities and the paths between them.
           </p>
           <div className="hero-actions">
@@ -130,7 +115,7 @@ function Home({ bootstrap, motionEnabled }: { bootstrap: Bootstrap | null; motio
           <div>
             <p className="eyebrow">YOUR ANALYTICAL WORKSPACE</p>
             <h2>
-              Our four tools.
+              Our three tools.
             </h2>
           </div>
           <p>
@@ -222,7 +207,6 @@ function Methodology({ bootstrap, onUseDescription }: {
           <h2>One question. A traceable decision.</h2>
           <ol className="walkthrough-list">
             <li><a href="#/constellation">Find a skill pair</a> and trace its count to exact source phrases.</li>
-            <li><a href="#/diagnostic">Diagnose a description</a> and inspect the source behind one clarification.</li>
             <li><a href="#/readiness">Assess an evidence gap</a>, inspect the arithmetic and prepare a proof-of-work brief.</li>
           </ol>
           <p>Each step demonstrates a different analytical skill: data modelling,
@@ -316,10 +300,6 @@ export default function App() {
   }, [darkMode]);
   const [descriptionTransfer, setDescriptionTransfer] = useState<(DescriptionTransfer & { destination: DescriptionDestination }) | null>(null);
   const consumeTransfer = useCallback((id: string) => setDescriptionTransfer(current => current?.id === id ? null : current), []);
-  const assessDescription = (input: DescriptionTransfer) => {
-    setDescriptionTransfer({ ...input, destination: "readiness" });
-    location.hash = "/readiness";
-  };
   const useMarketDescription = (destination: DescriptionDestination, text: string, marketListing: MarketListing) => {
     setDescriptionTransfer({ id: crypto.randomUUID(), text, marketListing, reference: null, referenceModified: false, destination });
     location.hash = "/" + destination;
@@ -417,10 +397,6 @@ export default function App() {
           </a>
         </nav>
         <div className="header-controls">
-          <button className="motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-pressed={motion.enabled}>
-            {motion.enabled ? <Pause size={12} /> : <Play size={12} />}
-            {motion.reduced ? "Reduced motion" : motion.enabled ? "Pause motion" : "Enable motion"}
-          </button>
           <button
             type="button"
             className="theme-control"
@@ -464,11 +440,8 @@ export default function App() {
                 <Constellation bootstrap={bootstrap} />
               ) : route === "readiness" ? (
                 <Readiness bootstrap={bootstrap} incoming={descriptionTransfer?.destination === "readiness" ? descriptionTransfer : null} onConsume={consumeTransfer} />
-              ) : route === "mobility" ? (
-                <Mobility bootstrap={bootstrap} onUseDescription={useMarketDescription} />
               ) : (
-                <Diagnostic bootstrap={bootstrap} incoming={descriptionTransfer?.destination === "diagnostic" ? descriptionTransfer : null}
-                  onConsume={consumeTransfer} onAssessRole={assessDescription} />
+                <Mobility bootstrap={bootstrap} onUseDescription={useMarketDescription} />
               )}
             </ToolEntrance>
           </>

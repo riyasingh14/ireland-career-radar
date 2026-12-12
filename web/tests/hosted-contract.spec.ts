@@ -37,10 +37,10 @@ test("release contract exposes a coherent labelled dataset and a healthy API", a
   if (data.data_mode === "reviewed-sample") expect(network.role_comparison.roles.reduce((sum: number, role: any) => sum + role.sample_size, 0)).toBe(network.sample_size);
 });
 
-test("release navigation opens all four tools without browser failures", async ({ page }) => {
+test("release navigation opens all three tools without browser failures", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  for (const [route, title] of [["constellation", "Skill Constellation"], ["diagnostic", "Job Description Diagnostic"], ["readiness", "Opportunity Readiness Studio"], ["mobility", "Career Mobility Lab"]]) {
+  for (const [route, title] of [["constellation", "Skill Constellation"], ["readiness", "Opportunity Readiness Studio"], ["mobility", "Career Mobility Lab"]]) {
     await page.goto("/#/" + route);
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
