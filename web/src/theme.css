@@ -141,15 +141,26 @@
 [data-theme="dark"] .status-missing { color: #ffc5aa !important; }
 
 /* Keep the existing diagram colours and labels on a light canvas. */
-[data-theme="dark"] :is(.analytical-sculpture, .mobility-network, .flow-chart, .chart-box) {
+[data-theme="dark"] :is(.mobility-network, .flow-chart, .chart-box) {
   background: #f7f7ee;
   color: #202322;
   color-scheme: light;
 }
 
 [data-theme="dark"] .analytical-sculpture {
-  --sculpture-paper: #f7f7ee;
+  --sculpture-ink: #f0edf5;
+  --sculpture-paper: #191620;
+  --sculpture-blue: #c1afff;
 }
+[data-theme="dark"] .sculpture-label { fill: #f0edf5; }
+[data-theme="dark"] .sculpture-overline span:last-child,
+[data-theme="dark"] .sculpture-selected p,
+[data-theme="dark"] .sculpture-disclosure { color: #c1bbc9; }
+[data-theme="dark"] .sculpture-index,
+[data-theme="dark"] .sculpture-explore { color: #c1afff; }
+[data-theme="dark"] .sculpture-label:hover,
+[data-theme="dark"] .sculpture-skill:hover .sculpture-label,
+[data-theme="dark"] .sculpture-skill:focus-visible .sculpture-label { fill: #c1afff; }
 
 [data-theme="dark"] .constellation-chart {
   background: radial-gradient(ellipse, #edf0e2, #fdfdf8 70%);

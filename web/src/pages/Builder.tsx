@@ -18,9 +18,9 @@ export default function Builder() {
         <p>I like the part where an open question becomes something you can investigate: a dataset, a model, a visual and, eventually, a decision you can explain.</p>
         <div className="builder-page-contact"><BuilderContacts /></div>
       </div>
-      <figure className="builder-portrait" aria-label="Riya Singh monogram">
+      <figure className="builder-portrait">
         <span className="portrait-overline">THE HUMAN BEHIND THE RADAR <ArrowUpRight size={20} /></span>
-        <span className="portrait-initials" aria-hidden="true">RS<span>✳</span></span>
+        <img src="/riya%20singh%20profile%20pic%20linkedin%20same.png" alt="Riya Singh" />
         <figcaption><strong>Riya Singh</strong><span>Business &amp; Data Analytics</span><small>Questions welcome. Assumptions checked.</small></figcaption>
       </figure>
     </div>
