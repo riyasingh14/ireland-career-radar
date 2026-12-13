@@ -37,11 +37,11 @@ jobs:
           should_run = os.environ['EVENT_NAME'] == 'workflow_dispatch' or (now.weekday() < 5 and now.hour == 8)
           print('run=' + str(should_run).lower())
           PY
-      - name: Collect source metadata for review
+      - name: Collect metadata and check review readiness
         if: steps.schedule.outputs.run == 'true'
         env:
           PYTHONPATH: src
-        run: python -m career_radar.weekday_collection --output-dir data/processed/weekday-collection
+        run: python -m career_radar.weekday_review_pipeline --output-dir data/processed/weekday-collection
       - uses: actions/upload-artifact@v4
         if: steps.schedule.outputs.run == 'true'
         with:
