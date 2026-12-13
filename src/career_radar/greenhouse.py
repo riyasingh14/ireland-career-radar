@@ -30,7 +30,8 @@ class TextExtractor(HTMLParser):
 
 def html_to_text(value: str) -> str:
     parser = TextExtractor()
-    parser.feed(value or "")
+    # Greenhouse can return entity-encoded markup as well as ordinary HTML.
+    parser.feed(html.unescape(value or ""))
     return html.unescape(parser.text())
 
 

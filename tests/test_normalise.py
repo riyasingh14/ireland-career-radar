@@ -70,6 +70,10 @@ class NormalisationTests(unittest.TestCase):
         self.assertEqual(by_id["cpp"]["source_phrase"], "C++")
         self.assertNotIn("java", by_id)
 
+    def test_greenhouse_encoded_markup_preserves_plain_requirement_text(self):
+        value = '&lt;p&gt;SQL &amp;amp; Python&lt;/p&gt;&lt;p&gt;A/B testing&lt;/p&gt;'
+        self.assertEqual(html_to_text(value), 'SQL & Python A/B testing')
+
     def test_greenhouse_job_retains_public_source_fields(self):
         job = {
             "id": 42,
