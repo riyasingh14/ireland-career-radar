@@ -18,3 +18,10 @@ PYTHONPATH=src python -m career_radar.weekday_release_check data/processed/weekd
 This separate operator step fetches full descriptions into local ignored files, extracts exact phrase evidence, and creates a dataset-bound review queue with blank labels. It does not upload those files or enable publication. The check reports the existing evaluation gate and does not invent review labels. Exact URL/content duplicates are removed; location variants, talent communities and source publication permissions still require review. The collection time is the start of the fetch, not the posting date. Do not copy old labels to a changed dataset.
 
 The scheduled Actions workflow only retains metadata and an aggregate readiness report. There is no automatic human review, durable private full-text storage, approved-release generation or automatic replacement of a deployed release. Use the approved-release runbook after all its requirements are met. Do not point the live site at an expired release or treat the metadata inventory as a reviewed skills snapshot.
+
+Manual workflow runs also perform a read-only PostgreSQL connection check using the
+`CAREER_RADAR_DATABASE_URL` Actions secret. The check requires TLS certificate and
+hostname verification against the runner's public CA bundle. A database using a
+private CA needs additional trusted certificate configuration before this can pass.
+Connection details and database errors are not printed. Scheduled runs do not
+perform the connection check.

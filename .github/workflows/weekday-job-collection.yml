@@ -24,6 +24,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install PostgreSQL client for manual connection check
+        if: github.event_name == 'workflow_dispatch'
+        run: python -m pip install -r requirements-sql.txt
+      - name: Check database connection
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CAREER_RADAR_DATABASE_URL: ${{ secrets.CAREER_RADAR_DATABASE_URL }}
+        run: python scripts/check_database_connection.py
       - name: Check Dublin schedule
         id: schedule
         env:
