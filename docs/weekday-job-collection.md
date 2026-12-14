@@ -20,8 +20,9 @@ This separate operator step fetches full descriptions into local ignored files, 
 The scheduled Actions workflow only retains metadata and an aggregate readiness report. There is no automatic human review, durable private full-text storage, approved-release generation or automatic replacement of a deployed release. Use the approved-release runbook after all its requirements are met. Do not point the live site at an expired release or treat the metadata inventory as a reviewed skills snapshot.
 
 Manual workflow runs also perform a read-only PostgreSQL connection check using the
-`CAREER_RADAR_DATABASE_URL` Actions secret. The check requires TLS certificate and
-hostname verification against the runner's public CA bundle. A database using a
-private CA needs additional trusted certificate configuration before this can pass.
+`CAREER_RADAR_DATABASE_URL` Actions secret and the provider's PEM certificate in
+`CAREER_RADAR_DATABASE_CA`. The check requires TLS certificate and hostname
+verification against that CA. Download the Supabase certificate from the SSL
+Configuration section of the project's Database Settings page.
 Connection details and database errors are not printed. Scheduled runs do not
 perform the connection check.

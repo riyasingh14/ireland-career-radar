@@ -31,6 +31,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           CAREER_RADAR_DATABASE_URL: ${{ secrets.CAREER_RADAR_DATABASE_URL }}
+          CAREER_RADAR_DATABASE_CA: ${{ secrets.CAREER_RADAR_DATABASE_CA }}
         run: python scripts/check_database_connection.py
       - name: Check Dublin schedule
         id: schedule
