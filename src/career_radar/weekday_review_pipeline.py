@@ -14,7 +14,7 @@ from career_radar.validation import evaluate_review, review_dataset_fingerprint
 from career_radar.weekday_collection import collect
 
 
-def run(sources, taxonomy, fetch=fetch_board, now=None):
+def run(sources, taxonomy, fetch=fetch_board, now=None, store=None):
     start = now or datetime.now(timezone.utc)
     cache = {}
     def fetch_once(token):
@@ -26,6 +26,8 @@ def run(sources, taxonomy, fetch=fetch_board, now=None):
     evaluation = evaluate_review(queue)
     if evaluation['dataset_fingerprint'] != review_dataset_fingerprint(jobs, evidence):
         raise ValueError('Review queue does not match the collected data')
+    if store is not None:
+        store(sources, jobs, evidence, start)
     report = {'collection_time': preparation['collected_at'], 'status': 'unreviewed',
               'posting_count': len(jobs), 'skill_match_count': len(evidence),
               'review_queue_count': len(queue), 'reviewed_count': evaluation['reviewed_count'],
@@ -41,8 +43,20 @@ def main():
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--sources', type=Path, default=Path('data/reference/greenhouse_sources.csv'))
     parser.add_argument('--taxonomy', type=Path, default=Path('data/reference/skills.csv'))
+    parser.add_argument('--private-ingestion', action='store_true')
     args = parser.parse_args()
-    inventory, report = run(approved_sources(args.sources), load_taxonomy(args.taxonomy))
+    store = None
+    if args.private_ingestion:
+        from career_radar.private_ingestion import store_collection
+        store = store_collection
+
+    from career_radar.verified_database import DatabaseFailure
+    try:
+        inventory, report = run(approved_sources(args.sources), load_taxonomy(args.taxonomy), store=store)
+    except DatabaseFailure as error:
+        raise SystemExit(str(error)) from None
+    if store is not None:
+        print(f"Saved private data for {report['posting_count']} jobs in Supabase.")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     postings = inventory.pop('postings')
     with (args.output_dir / 'listings.csv').open('w', newline='', encoding='utf-8') as file:

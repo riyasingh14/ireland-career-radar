@@ -1,30 +1,32 @@
-"""Perform a read-only, certificate-verified connection check without logging a DSN."""
+"""Open a certificate-verified PostgreSQL connection using runner credentials."""
 
 import os
-import sys
 import tempfile
+from contextlib import contextmanager
 
-import psycopg
+
+class DatabaseFailure(RuntimeError):
+    """A database failure safe to report in workflow logs."""
 
 
-def main() -> int:
+@contextmanager
+def connect():
+    import psycopg
+
     dsn = os.environ.get("CAREER_RADAR_DATABASE_URL")
     if not dsn:
-        print("Database connection secret is missing.", file=sys.stderr)
-        return 1
+        raise DatabaseFailure("Database connection secret is missing.")
     ca = os.environ.get("CAREER_RADAR_DATABASE_CA")
     if not ca:
-        print("Database CA certificate secret is missing.", file=sys.stderr)
-        return 1
+        raise DatabaseFailure("Database CA certificate secret is missing.")
     try:
         parameters = psycopg.conninfo.conninfo_to_dict(dsn)
     except psycopg.ProgrammingError:
-        print("Database connection secret is not a valid PostgreSQL connection string.", file=sys.stderr)
-        return 1
+        raise DatabaseFailure("Database connection secret is not a valid PostgreSQL connection string.") from None
     hostname = parameters.get("host", "")
     if not hostname or "," in hostname or hostname.startswith(("/", "@")):
-        print("Database connection secret must specify a single TCP hostname.", file=sys.stderr)
-        return 1
+        raise DatabaseFailure("Database connection secret must specify a single TCP hostname.")
+    connected = False
     try:
         # Use the provider's CA and override any less secure DSN settings.
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as certificate:
@@ -38,11 +40,11 @@ def main() -> int:
                 sslrootcert=certificate.name,
                 gssencmode="disable",
             ) as connection:
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT 1")
-                    if cursor.fetchone() != (1,):
-                        raise ValueError("Unexpected result")
+                connected = True
+                yield connection
     except psycopg.OperationalError as error:
+        if connected:
+            raise DatabaseFailure("Database connection was interrupted during private ingestion. Verify the run before retrying.") from None
         # Report only fixed messages. Driver errors may contain connection details.
         detail = str(error).lower()
         if "password authentication failed" in detail or "tenant or user not found" in detail:
@@ -51,14 +53,6 @@ def main() -> int:
             message = "Database TLS verification failed. Check the Supabase hostname and CA certificate."
         else:
             message = "Could not reach or log in to the database. Check the Supabase pooler connection string."
-        print(message, file=sys.stderr)
-        return 1
-    except (OSError, ValueError, psycopg.Error):
-        print("Could not complete the database connection check.", file=sys.stderr)
-        return 1
-    print("Database connection verified with TLS and a read-only query.")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+        raise DatabaseFailure(message) from None
+    except (OSError, psycopg.Error):
+        raise DatabaseFailure("Private database write failed. The transaction was rolled back.") from None
