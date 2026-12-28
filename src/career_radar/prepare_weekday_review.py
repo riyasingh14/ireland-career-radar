@@ -37,6 +37,11 @@ def prepare(sources, taxonomy, fetch=fetch_board, now=None):
                        work_pattern=classify_work_pattern(job['description_text']))
             jobs.append(job)
             evidence.extend({'canonical_url': job['canonical_url'], **row} for row in extract_skills(job['description_text'], taxonomy))
+
+    return build_batch(jobs, evidence, start)
+
+
+def build_batch(jobs, evidence, start):
     if not jobs or not evidence:
         raise ValueError('Insufficient collected data for review')
     queue = build_review_queue(jobs, evidence, sample_size=120, seed=42)
@@ -52,14 +57,20 @@ def main():
     parser.add_argument('--sources', type=Path, default=Path('data/reference/greenhouse_sources.csv'))
     parser.add_argument('--taxonomy', type=Path, default=Path('data/reference/skills.csv'))
     args = parser.parse_args()
-    # Avoid accidental overwrite of an existing collection and its review labels.
-    args.output_dir.mkdir(parents=True, exist_ok=False)
     jobs, evidence, queue, summary = prepare(approved_sources(args.sources), load_taxonomy(args.taxonomy))
-    for name, rows in [('jobs', jobs), ('evidence', evidence), ('review_queue', queue)]:
-        with (args.output_dir / (name + '.csv')).open('w', newline='', encoding='utf-8') as file:
-            writer = csv.DictWriter(file, fieldnames=list(rows[0])); writer.writeheader(); writer.writerows(rows)
-    (args.output_dir / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    write_batch(args.output_dir, jobs, evidence, queue, summary)
     print(json.dumps(summary))
+
+
+def write_batch(output_dir, jobs, evidence, queue, summary):
+    # Keep exported review material readable only by the local operator.
+    output_dir.mkdir(parents=True, exist_ok=False, mode=0o700)
+    for name, rows in [('jobs', jobs), ('evidence', evidence), ('review_queue', queue)]:
+        with (output_dir / (name + '.csv')).open('x', newline='', encoding='utf-8') as file:
+            writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+    (output_dir / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

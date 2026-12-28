@@ -8,14 +8,38 @@ This workflow initiates collection, not an automatic website refresh. A reviewed
 
 ## Prepare a private review
 
-From the repository root, create a **new** ignored directory for each run:
+Use the latest saved Supabase collection as the input for review. The exporter
+uses the newest unexpired saved description for each job in that collection,
+skips sources with private collection disabled, and regenerates the exact
+matched phrases and context against the current taxonomy. The review queue
+has blank labels and is bound to the exported jobs and evidence.
+
+From a private local checkout, install the database client into your existing
+virtual environment and provide the same connection URI and CA used by Actions.
+On macOS, the hidden prompt below keeps the URI out of shell history. Adjust
+the CA filename and choose a new output directory for each batch.
 
 ```sh
-PYTHONPATH=src python -m career_radar.prepare_weekday_review --output-dir data/processed/weekday-review-YYYY-MM-DD
-PYTHONPATH=src python -m career_radar.weekday_release_check data/processed/weekday-review-YYYY-MM-DD
+.venv/bin/python -m pip install -r requirements-sql.txt
+printf 'Supabase session pooler URI: '
+read -rs CAREER_RADAR_DATABASE_URL
+printf '\n'
+CAREER_RADAR_DATABASE_CA=$(cat ~/Downloads/prod-ca-2021.crt)
+export CAREER_RADAR_DATABASE_URL CAREER_RADAR_DATABASE_CA
+PYTHONPATH=src .venv/bin/python -m career_radar.prepare_supabase_review --output-dir data/processed/supabase-review
+unset CAREER_RADAR_DATABASE_URL CAREER_RADAR_DATABASE_CA
 ```
 
-This separate operator step fetches full descriptions into local ignored files, extracts exact phrase evidence, and creates a dataset-bound review queue with blank labels. It does not upload those files or enable publication. The check reports the existing evaluation gate and does not invent review labels. Exact URL/content duplicates are removed; location variants, talent communities and source publication permissions still require review. The collection time is the start of the fetch, not the posting date. Do not copy old labels to a changed dataset.
+Upload `review_queue.csv` to the [local review workbench](human-review-workbench.md).
+Keep the exported files and any labelled copies private. They are outside the
+database cleanup, so delete copies containing source descriptions or excerpts by
+the earliest expiry in `summary.json`. To score the finished review, replace the
+batch's queue with the labelled CSV and run
+`PYTHONPATH=src .venv/bin/python -m career_radar.weekday_release_check data/processed/supabase-review`.
+
+In GitHub Actions, the manual **Verify a private review batch from Supabase** option
+checks the same export and its dataset fingerprint. That run removes its temporary
+files and reports only counts. It does not upload a review CSV.
 
 The scheduled and manual Actions runs save descriptions to `career_radar_private` with an expiry 30 days after collection. The daily Supabase cleanup deletes expired descriptions. An unchanged description keeps its original expiry while that copy is active. Each skill is stored once per job and extraction version, and repeat collections preserve any review decisions. Use the approved-release runbook to publish reviewed data.
 

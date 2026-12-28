@@ -2,6 +2,11 @@ name: Weekday employer job collection
 
 on:
   workflow_dispatch:
+    inputs:
+      verify_saved_review:
+        description: Verify a private review batch from Supabase without collecting new jobs
+        type: boolean
+        default: false
   schedule:
     # GitHub schedules use UTC. Check Dublin time to handle winter/summer time.
     - cron: '0 7 * * 1-5'
@@ -46,15 +51,25 @@ jobs:
       - name: Install PostgreSQL client
         if: steps.schedule.outputs.run == 'true'
         run: python -m pip install -r requirements-sql.txt
+      - name: Verify the saved Supabase review batch
+        if: github.event_name == 'workflow_dispatch' && inputs.verify_saved_review
+        env:
+          PYTHONPATH: src
+          CAREER_RADAR_DATABASE_URL: ${{ secrets.CAREER_RADAR_DATABASE_URL }}
+          CAREER_RADAR_DATABASE_CA: ${{ secrets.CAREER_RADAR_DATABASE_CA }}
+        run: |
+          review_tmp=$(mktemp -d)
+          trap 'rm -rf -- "$review_tmp"' EXIT
+          python -m career_radar.prepare_supabase_review --output-dir "$review_tmp/batch"
       - name: Collect privately and check review readiness
-        if: steps.schedule.outputs.run == 'true'
+        if: steps.schedule.outputs.run == 'true' && !inputs.verify_saved_review
         env:
           PYTHONPATH: src
           CAREER_RADAR_DATABASE_URL: ${{ secrets.CAREER_RADAR_DATABASE_URL }}
           CAREER_RADAR_DATABASE_CA: ${{ secrets.CAREER_RADAR_DATABASE_CA }}
         run: python -m career_radar.weekday_review_pipeline --private-ingestion --output-dir data/processed/weekday-collection
       - uses: actions/upload-artifact@v4
-        if: steps.schedule.outputs.run == 'true'
+        if: steps.schedule.outputs.run == 'true' && !inputs.verify_saved_review
         with:
           name: employer-job-inventory-${{ github.run_id }}
           path: data/processed/weekday-collection/
