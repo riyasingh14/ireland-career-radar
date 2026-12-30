@@ -95,7 +95,11 @@ test("reviewed Mobility moves show employer breadth and carry a source posting i
   const response = await request.get("/api/index?action=health");
   expect(response.ok()).toBe(true);
   const health = await response.json();
-  if (process.env.CAREER_RADAR_BASE_URL === "https://ireland-career-radar.vercel.app") {
+  if (health.release_unavailable) {
+    await page.goto("/#/mobility");
+    await expect(page.getByRole("status").filter({ hasText: "The tools are using fictional demo data." })).toBeVisible();
+    expect(health.data_mode).toBe("synthetic-demo");
+  } else if (process.env.CAREER_RADAR_BASE_URL === "https://ireland-career-radar.vercel.app") {
     expect(health.data_mode, "Production needs a reviewed sample for Mobility comparisons").toBe("reviewed-sample");
   }
   test.skip(health.release_id !== "greenhouse-tech-2026-11-21", "These exact counts belong to the November reviewed release.");

@@ -23,6 +23,7 @@ export type Bootstrap = {
   taxonomy: any[];
   example_description: string;
   data_mode: string;
+  release_unavailable?: boolean;
   release?: PublicRelease | null;
   description_samples?: DescriptionSample[];
 };

@@ -411,6 +411,11 @@ export default function App() {
       </header>
       <main id="main" tabIndex={-1} data-page={route}>
         {route === "home" && <DataCoverage bootstrap={bootstrap} />}
+        {bootstrap?.release_unavailable && (
+          <div className="error" role="status">
+            The reviewed market dataset is unavailable. The tools are using fictional demo data.
+          </div>
+        )}
         {error && (
           <div className="error" role="alert">
             {error}{" "}

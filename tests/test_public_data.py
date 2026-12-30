@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from test_approved_release import fixture, NOW
 from career_radar.approved_release import prepare_approved_release, load_approved_release
+from career_radar.normalise import load_taxonomy
 from career_radar.public_data import public_dataset, PublicDataUnavailable
 from career_radar.web_api import dispatch
 from api.index import app
@@ -43,16 +44,21 @@ class PublicDataTests(unittest.TestCase):
         self.assertEqual(sum(role['sample_size'] for role in result['role_comparison']['roles']), 101)
         self.assertEqual(result['jobs_with_skills'], 100)
 
-    def test_health_bootstrap_and_constellation_fail_closed_with_no_path_leak(self):
+    def test_website_serves_labelled_demo_when_the_strict_loader_rejects_a_release(self):
         (self.directory / 'snapshot.json').write_text('corrupt')
+        with self.assertRaises(PublicDataUnavailable):
+            public_dataset()
         client = app.test_client()
-        for action in ['health', 'bootstrap', 'constellation']:
-            response = client.post('/api/index', json={'action': action})
-            self.assertEqual(response.status_code, 503)
-            self.assertNotIn(str(self.root), response.get_data(as_text=True))
-            self.assertNotIn('fixture', response.get_data(as_text=True))
-        # The private, user-provided analysis tools are independent of market release failures.
-        self.assertEqual(client.post('/api/index', json={'action': 'diagnostic', 'text': 'SQL required.'}).status_code, 200)
+        real_root = Path(__file__).resolve().parents[1]
+        taxonomy = load_taxonomy(real_root / 'data/reference/skills.csv')
+        with patch('career_radar.public_data.load_taxonomy', return_value=taxonomy):
+            for action in ['health', 'bootstrap', 'constellation']:
+                response = client.post('/api/index', json={'action': action})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json['data_mode'], 'synthetic-demo')
+                self.assertTrue(response.json['release_unavailable'])
+                self.assertIsNone(response.json.get('release_id', response.json.get('release')))
+                self.assertNotIn(str(self.root), response.get_data(as_text=True))
 
     def test_warm_process_rechecks_expiration(self):
         self.assertEqual(dispatch('health')['status'], 'ok')

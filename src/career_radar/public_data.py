@@ -22,11 +22,22 @@ def _fixtures():
     return constellation_demo(taxonomy), comparison_demo(taxonomy)
 
 
+def _demo_dataset():
+    snapshot, comparison = _fixtures()
+    return {'snapshot': snapshot, 'comparison': comparison, 'release': None, 'data_mode': 'synthetic-demo'}
+
+
+def website_dataset():
+    try:
+        return public_dataset()
+    except PublicDataUnavailable:
+        return {**_demo_dataset(), 'release_unavailable': True}
+
+
 def public_dataset():
     release_id = os.environ.get('CAREER_RADAR_PUBLIC_RELEASE', '')
     if not release_id:
-        snapshot, comparison = _fixtures()
-        return {'snapshot': snapshot, 'comparison': comparison, 'release': None, 'data_mode': 'synthetic-demo'}
+        return _demo_dataset()
     try:
         if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}', release_id):
             raise ValueError('Invalid selector')
@@ -34,7 +45,7 @@ def public_dataset():
         directory = root / release_id
         if root.resolve() != root or directory.is_symlink() or directory.resolve().parent != root:
             raise ValueError('Invalid release location')
-        # Revalidate each request, including expiry. No private-path override or demo fallback.
+        # Revalidate each request, including expiry. The strict loader never substitutes another dataset.
         bundle = load_approved_release(directory)
         manifest = bundle['release']
         if manifest['release_id'] != release_id:

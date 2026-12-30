@@ -184,3 +184,16 @@ authenticated Vercel access; do not disable protection to make tests pass.
 The workflows are configured but their hosted GitHub execution has not been
 observed from this workspace. Inspect the Actions results and Vercel deployment
 logs after pushing. Local green checks alone are not hosted acceptance evidence.
+
+## Recover an unavailable reviewed release
+
+The website shows a notice and serves labelled fictional data when the configured
+reviewed release is missing, invalid or expired. The bootstrap endpoint reports
+`data_mode: synthetic-demo` and `release_unavailable: true` in this case.
+The reviewed-release loader still rejects that bundle.
+
+To restore reviewed data, check the production `CAREER_RADAR_PUBLIC_RELEASE`
+selector, bundle inclusion and expiry. Deploy a verified bundle with its
+matching selector. To intentionally return to demo-only mode, unset the selector
+for Production in Vercel and redeploy. Verify the data mode and, for a reviewed
+release, the release ID via `GET /api/index?action=bootstrap`.
