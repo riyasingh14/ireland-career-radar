@@ -16,15 +16,11 @@ Job boards list vacancies. Enterprise labour-market platforms are expensive and 
 
 ## Web app and Vercel deployment
 
-A React/Vite website and lightweight Python API now provide the public-demo version
-of all four tools. Analytical views use generated examples; Diagnostic and Readiness
-also offer [complete, licensed archived employer descriptions](docs/job-description-reference-library.md).
-The private job sample is not exposed. The homepage introduces builder Riya Singh,
-her analytical approach and her LinkedIn profile.
-See **[Vercel deployment](docs/vercel-deployment.md)** for GitHub linking, local setup,
-validation and hosted smoke checks. The owner selected the shorter production address
-[ireland-career-radar.vercel.app](https://ireland-career-radar.vercel.app/).
-Workspace network restrictions currently prevent independent hosted verification.
+The [production website](https://ireland-career-radar-tanams.vercel.app/) runs on
+the tanams Vercel project. The market tools use the current reviewed release
+when available and show a labelled demo when the release is unavailable.
+Diagnostic and Readiness also include [licensed archived employer descriptions](docs/job-description-reference-library.md).
+See [Vercel deployment](docs/vercel-deployment.md) for local setup and release verification.
 
 ```bash
 python -m venv .venv
@@ -41,7 +37,7 @@ Playwright Chromium; see the deployment guide). The Vercel project root must be 
 repository root; framework Vite, output `dist`. No API keys are needed for the demo.
 
 Run the browser/API release suite against the actual website with
-`npm run test:deployed -- https://ireland-career-radar.vercel.app/`.
+`npm run test:deployed -- https://ireland-career-radar-tanams.vercel.app/`.
 The default hosted check validates the current data mode and opens all four tools;
 it supports both synthetic and reviewed releases. Pass an explicit test file to
 run a broader suite. GitHub Actions checks builds, Python and browser regressions on pushes/PRs. A
