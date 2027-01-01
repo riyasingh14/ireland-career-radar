@@ -41,6 +41,11 @@ In GitHub Actions, the manual **Verify a private review batch from Supabase** op
 checks the same export and its dataset fingerprint. That run removes its temporary
 files and reports only counts. It does not upload a review CSV.
 
-The scheduled and manual Actions runs save descriptions to `career_radar_private` with an expiry 30 days after collection. The daily Supabase cleanup deletes expired descriptions. An unchanged description keeps its original expiry while that copy is active. Each skill is stored once per job and extraction version, and repeat collections preserve any review decisions. Use the approved-release runbook to publish reviewed data.
+The scheduled and manual Actions runs save descriptions to `career_radar_private` with an expiry 30 days after collection. The daily Supabase cleanup deletes expired descriptions. When a current Greenhouse posting is observed again and its latest description has at most ten days left, the collector saves a fresh copy. The older copy keeps its original expiry, and each fresh copy expires 30 days after its own collection. Repeated collections outside this window reuse the latest unchanged copy. Each skill is stored once per job and extraction version, and repeat collections preserve any review decisions. Use the approved-release runbook to publish reviewed data.
+
+For a release, pass `--expires-through` followed by the proposed publication end
+as an ISO timestamp with a timezone, such as `2027-02-08T23:59:59Z`. The exporter
+selects only jobs whose latest saved description covers that date and stops
+before writing files if the selection has fewer than 100 extracted matches.
 
 The workflow uses the `CAREER_RADAR_DATABASE_URL` Actions secret and verifies the database hostname and certificate against the PEM in `CAREER_RADAR_DATABASE_CA`. A failed collection or database write prevents the artifact upload. The private tables and daily cleanup are managed in Supabase.

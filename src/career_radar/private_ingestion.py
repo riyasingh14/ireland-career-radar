@@ -9,6 +9,8 @@ from career_radar.verified_database import DatabaseFailure, connect
 def store_collection(sources, jobs, evidence, collected_at):
     collected_at = collected_at.astimezone(timezone.utc)
     expires_at = collected_at + timedelta(days=30)
+    # Leave time to review freshly observed ads before the previous copies expire.
+    refresh_by = collected_at + timedelta(days=10)
     with connect() as connection, connection.cursor() as cursor:
         source_ids = {}
         for source in sorted(sources, key=lambda row: row['source_name']):
@@ -56,12 +58,18 @@ def store_collection(sources, jobs, evidence, collected_at):
                     (job_id, description_text, collected_at, expires_at, description_sha256)
                 SELECT %s, %s, %s, %s, %s
                 WHERE NOT EXISTS (
-                    SELECT 1 FROM career_radar_private.job_description
-                    WHERE job_id = %s AND description_sha256 = %s AND expires_at > %s
+                    SELECT 1 FROM (
+                        SELECT description_sha256, expires_at
+                        FROM career_radar_private.job_description
+                        WHERE job_id = %s
+                        ORDER BY collected_at DESC, description_id DESC
+                        LIMIT 1
+                    ) AS latest
+                    WHERE latest.description_sha256 = %s AND latest.expires_at > %s
                 )
                 ON CONFLICT (job_id, description_sha256, collected_at) DO NOTHING
             """, (job_id, description, collected_at, expires_at, digest,
-                  job_id, digest, collected_at))
+                  job_id, digest, refresh_by))
 
         cursor.executemany("""
             INSERT INTO career_radar_private.job_skill

@@ -1,7 +1,7 @@
 """Build a private review batch from the latest saved Supabase collection."""
 
 import argparse
-from datetime import timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from career_radar.normalise import classify_work_pattern, extract_skills, load_taxonomy
@@ -11,7 +11,7 @@ from career_radar.verified_database import DatabaseFailure, connect
 from career_radar.weekday_release_check import check
 
 
-def prepare(taxonomy):
+def prepare(taxonomy, *, expires_through=None):
     with connect() as connection, connection.cursor() as cursor:
         cursor.execute("SET TRANSACTION READ ONLY")
         cursor.execute("""
@@ -32,10 +32,14 @@ def prepare(taxonomy):
                 LIMIT 1
             ) AS description ON true
             WHERE source.collection_allowed
+              AND (%(expires_through)s::timestamptz IS NULL
+                   OR description.expires_at >= %(expires_through)s::timestamptz)
             ORDER BY job.canonical_url
-        """)
+        """, {'expires_through': expires_through})
         rows = cursor.fetchall()
     if not rows:
+        if expires_through is not None:
+            raise ValueError("No permitted descriptions from the latest collection cover the requested date.")
         raise ValueError("The latest collection has no permitted, unexpired descriptions.")
 
     jobs, evidence = [], []
@@ -51,18 +55,35 @@ def prepare(taxonomy):
         })
         evidence.extend({'canonical_url': url, **row} for row in extract_skills(description, taxonomy))
 
+    if expires_through is not None and len(evidence) < 100:
+        raise ValueError(
+            f"Only {len(evidence)} skill matches across {len(jobs)} jobs cover the requested date. "
+            "A release needs at least 100 reviewed matches."
+        )
     jobs, evidence, queue, summary = build_batch(jobs, evidence, collected_at)
     summary['earliest_description_expiry'] = min(row['description_expires_at'] for row in jobs)
     return jobs, evidence, queue, summary
+
+
+def _expiry(value):
+    try:
+        expiry = datetime.fromisoformat(value)
+        if expiry.tzinfo is None:
+            raise ValueError
+        return expiry
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("Use an ISO timestamp with a timezone.") from error
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--taxonomy', type=Path, default=Path('data/reference/skills.csv'))
     parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--expires-through', type=_expiry,
+                        help='Include only descriptions retained through this ISO timestamp')
     args = parser.parse_args()
     try:
-        batch = prepare(load_taxonomy(args.taxonomy))
+        batch = prepare(load_taxonomy(args.taxonomy), expires_through=args.expires_through)
         write_batch(args.output_dir, *batch)
         load_queue_csv((args.output_dir / 'review_queue.csv').read_bytes())
         result = check(args.output_dir)
